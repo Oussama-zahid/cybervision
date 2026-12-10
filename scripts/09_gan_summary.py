@@ -17,6 +17,15 @@ from src.eval.figures import SERIES, plt, setup  # noqa: E402
 from src.utils import ROOT, load_config, write_json  # noqa: E402
 
 
+def active_seconds(log: Path, max_gap: float = 120.0) -> float:
+    """Temps d'entraînement actif : somme des intervalles entre lignes de log < max_gap (exclut les mises en veille)."""
+    if not log.exists():
+        return float("nan")
+    sec = pd.read_csv(log)["sec"]
+    d = sec.diff().fillna(sec.iloc[0])
+    return float(d[d < max_gap].sum())
+
+
 def collect() -> pd.DataFrame:
     """Une ligne par run terminé (selected.json + violations.json)."""
     rows = []
@@ -37,6 +46,7 @@ def collect() -> pd.DataFrame:
             "viol_cells_after": v["after"]["cell_rate[all_but_integer]"],
             "viol_rows_real_train": v["real_train_reference"]["rows_any[all_but_integer]"],
             "train_seconds": s.get("train_info", {}).get("seconds"), "device": s.get("train_info", {}).get("device"),
+            "active_train_seconds": active_seconds(d / "log.csv"),
             **{f"before:{k}": val for k, val in v["before"].items() if k.startswith("rows_any[") and "all" not in k},
             **{f"after:{k}": val for k, val in v["after"].items() if k.startswith("rows_any[") and "all" not in k},
         })
@@ -86,7 +96,7 @@ def main() -> None:
     res = ROOT / "results" / "gan"
     df.to_csv(res / "summary.csv", index=False)
     cols = ["run", "selected_iter", "val_f1_macro", "val_recall_rare", "val_ks_rare", "val_w1_rare", "viol_rows_before",
-            "viol_rows_after", "viol_rows_real_train", "train_seconds", "device"]
+            "viol_rows_after", "viol_rows_real_train", "train_seconds", "active_train_seconds", "device"]
     (res / "summary.md").write_text(df[cols].round(4).to_markdown(index=False), encoding="utf-8")
     write_json(choose_lambda(df), res / "lambda_choice.json")
     (ROOT / "results" / "figures").mkdir(parents=True, exist_ok=True)

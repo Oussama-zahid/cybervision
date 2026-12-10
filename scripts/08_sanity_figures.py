@@ -83,7 +83,7 @@ def fig_matrices(train, Zs, ys, classes, rare, n_feat: int, out: Path, run: str)
     """Matrices 8×8 : moyenne réelle, exemple réel, moyenne synthétique, exemple synthétique (par classe rare)."""
     mask = padding_mask(n_feat)
     rng = np.random.default_rng(0)
-    titles = ["moyenne réelle", "exemple réel", "moyenne synthétique", "exemple synthétique"]
+    titles = ["moyenne\nréelle", "exemple\nréel", "moyenne\nsynthétique", "exemple\nsynthétique"]
     fig, axes = plt.subplots(len(rare), 4, figsize=(7.2, 1.75 * len(rare)))
     for i, c in enumerate(rare):
         r, s = train.Z[train.y == c], Zs[ys == c]
