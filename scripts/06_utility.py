@@ -68,6 +68,7 @@ def main() -> None:
     agg.to_csv(out / "summary.csv", index=False)
     cols = ["regime", "augmenter", "ratio", "model", "f1_macro_mean", "f1_macro_std", "f1_macro_ci_lo",
             "f1_macro_ci_hi", "recall_rare_mean", "recall_rare_ci_lo", "recall_rare_ci_hi"]
+    (out / "summary.md").write_text(agg[cols].round(4).to_markdown(index=False), encoding="utf-8")
     print(agg[cols].round(4).to_string(index=False))
 
 
