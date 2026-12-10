@@ -44,7 +44,7 @@ features:
   max_features: 64
   min_unique_train: 2           # variance nulle sur le train -> retirée
   redundancy_spearman: 0.99     # |rho| >= seuil sur le train -> on garde la variable prioritaire
-  # Priorité en cas de redondance : variables utilisées par les contraintes d'abord.
+  # Variables utilisées par les contraintes : parcourues en premier et exemptées de l'élagage par redondance.
   priority: [Flow Duration, Total Fwd Packets, Total Backward Packets, Total Length of Fwd Packets,
              Total Length of Bwd Packets, Fwd Packet Length Max, Fwd Packet Length Min, Fwd Packet Length Mean,
              Bwd Packet Length Max, Bwd Packet Length Min, Bwd Packet Length Mean, Min Packet Length,
@@ -57,3 +57,9 @@ features:
 reduced:
   rare_classes: [DoS GoldenEye, FTP-Patator, DoS slowloris, DoS Slowhttptest, SSH-Patator, PortScan, Bot, Web Attack]
   n_per_class: [200, 50]
+
+# Ordre fixe des classes (identifiant entier = position)
+classes: [BENIGN, DoS Hulk, DDoS, DoS GoldenEye, FTP-Patator, DoS slowloris, DoS Slowhttptest,
+          SSH-Patator, PortScan, Bot, Web Attack]
+# Ensemble d'ajustement du prétraitement (sélection, log, scaler, catalogue de contraintes)
+fit_set: reduced_N50_train_ids

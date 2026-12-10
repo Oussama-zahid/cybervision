@@ -1,0 +1,78 @@
+feature,status,position,log1p,shift,entier,raison
+Flow Duration,retenue,0.0,True,0.0,True,
+Total Fwd Packets,retenue,1.0,True,0.0,True,
+Total Backward Packets,retenue,2.0,True,0.0,True,
+Total Length of Fwd Packets,retenue,3.0,True,0.0,True,
+Total Length of Bwd Packets,retenue,4.0,True,0.0,True,
+Fwd Packet Length Max,retenue,5.0,True,0.0,True,
+Fwd Packet Length Min,retenue,6.0,True,0.0,True,
+Fwd Packet Length Mean,retenue,7.0,True,0.0,False,
+Bwd Packet Length Max,retenue,8.0,True,0.0,True,
+Bwd Packet Length Min,retenue,9.0,True,0.0,True,
+Bwd Packet Length Mean,retenue,10.0,True,0.0,False,
+Min Packet Length,retenue,11.0,True,0.0,True,
+Max Packet Length,retenue,12.0,True,0.0,True,
+Packet Length Mean,retenue,13.0,True,0.0,False,
+Flow IAT Mean,retenue,14.0,True,0.0,False,
+Flow IAT Max,retenue,15.0,True,0.0,True,
+Flow IAT Min,retenue,16.0,True,0.0,True,
+Fwd IAT Total,retenue,17.0,True,0.0,True,
+Fwd IAT Mean,retenue,18.0,True,0.0,False,
+Fwd IAT Max,retenue,19.0,True,0.0,True,
+Fwd IAT Min,retenue,20.0,True,0.0,True,
+Bwd IAT Total,retenue,21.0,True,0.0,True,
+Bwd IAT Mean,retenue,22.0,True,0.0,False,
+Bwd IAT Max,retenue,23.0,True,0.0,True,
+Bwd IAT Min,retenue,24.0,True,0.0,True,
+Flow Bytes/s,retenue,25.0,True,0.0,False,
+Flow Packets/s,retenue,26.0,True,0.0,False,
+Protocol,retenue,27.0,False,0.0,True,
+Fwd Packet Length Std,retenue,28.0,True,0.0,False,
+Bwd Packet Length Std,retenue,29.0,True,0.0,False,
+Flow IAT Std,retenue,30.0,True,0.0,False,
+Fwd IAT Std,retenue,31.0,True,0.0,False,
+Bwd IAT Std,retenue,32.0,True,0.0,False,
+Fwd PSH Flags,retenue,33.0,False,0.0,True,
+Fwd URG Flags,retenue,34.0,False,0.0,True,
+Fwd Header Length,retenue,35.0,True,0.0,True,
+Bwd Header Length,retenue,36.0,True,0.0,True,
+Bwd Packets/s,retenue,37.0,True,0.0,False,
+Packet Length Std,retenue,38.0,True,0.0,False,
+FIN Flag Count,retenue,39.0,False,0.0,True,
+RST Flag Count,retenue,40.0,False,0.0,True,
+PSH Flag Count,retenue,41.0,False,0.0,True,
+ACK Flag Count,retenue,42.0,False,0.0,True,
+URG Flag Count,retenue,43.0,False,0.0,True,
+Down/Up Ratio,retenue,44.0,False,0.0,True,
+Init_Win_bytes_forward,retenue,45.0,True,1.0,True,
+Init_Win_bytes_backward,retenue,46.0,True,1.0,True,
+act_data_pkt_fwd,retenue,47.0,True,0.0,True,
+min_seg_size_forward,retenue,48.0,False,0.0,True,
+Active Mean,retenue,49.0,True,0.0,False,
+Active Std,retenue,50.0,True,0.0,False,
+Idle Mean,retenue,51.0,True,0.0,False,
+Idle Std,retenue,52.0,True,0.0,False,
+Bwd PSH Flags,exclue,,,,,constante sur l'ensemble d'ajustement
+Bwd URG Flags,exclue,,,,,constante sur l'ensemble d'ajustement
+Fwd Avg Bytes/Bulk,exclue,,,,,constante sur l'ensemble d'ajustement
+Fwd Avg Packets/Bulk,exclue,,,,,constante sur l'ensemble d'ajustement
+Fwd Avg Bulk Rate,exclue,,,,,constante sur l'ensemble d'ajustement
+Bwd Avg Bytes/Bulk,exclue,,,,,constante sur l'ensemble d'ajustement
+Bwd Avg Packets/Bulk,exclue,,,,,constante sur l'ensemble d'ajustement
+Bwd Avg Bulk Rate,exclue,,,,,constante sur l'ensemble d'ajustement
+Fwd Packets/s,exclue,,,,,redondante avec 'Flow Packets/s' (|rho|=0.9962)
+Packet Length Variance,exclue,,,,,redondante avec 'Packet Length Std' (|rho|=1.0000)
+SYN Flag Count,exclue,,,,,redondante avec 'Fwd PSH Flags' (|rho|=1.0000)
+CWE Flag Count,exclue,,,,,redondante avec 'Fwd URG Flags' (|rho|=1.0000)
+ECE Flag Count,exclue,,,,,redondante avec 'RST Flag Count' (|rho|=1.0000)
+Average Packet Size,exclue,,,,,redondante avec 'Packet Length Mean' (|rho|=0.9956)
+Avg Fwd Segment Size,exclue,,,,,redondante avec 'Fwd Packet Length Mean' (|rho|=1.0000)
+Avg Bwd Segment Size,exclue,,,,,redondante avec 'Bwd Packet Length Mean' (|rho|=1.0000)
+Subflow Fwd Packets,exclue,,,,,redondante avec 'Total Fwd Packets' (|rho|=1.0000)
+Subflow Fwd Bytes,exclue,,,,,redondante avec 'Total Length of Fwd Packets' (|rho|=1.0000)
+Subflow Bwd Packets,exclue,,,,,redondante avec 'Total Backward Packets' (|rho|=1.0000)
+Subflow Bwd Bytes,exclue,,,,,redondante avec 'Total Length of Bwd Packets' (|rho|=1.0000)
+Active Max,exclue,,,,,redondante avec 'Active Mean' (|rho|=0.9994)
+Active Min,exclue,,,,,redondante avec 'Active Mean' (|rho|=0.9979)
+Idle Max,exclue,,,,,redondante avec 'Idle Mean' (|rho|=0.9992)
+Idle Min,exclue,,,,,redondante avec 'Idle Mean' (|rho|=0.9985)
