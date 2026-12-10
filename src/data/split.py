@@ -66,12 +66,18 @@ def temporal_split(df: pd.DataFrame, keys: list[str], test_frac: float, val_frac
 
 
 def reduce_rare(train: pd.DataFrame, rare: list[str], n: int, seed: int) -> np.ndarray:
-    """raw_id du train réduit : chaque classe rare tirée uniformément à ``n`` lignes, autres classes intactes."""
+    """raw_id du sous-ensemble réduit : chaque classe rare tirée uniformément à ``n`` lignes, autres intactes.
+
+    Le tirage prend les ``n`` premiers éléments d'une permutation qui ne dépend que de la graine :
+    les sous-ensembles sont donc emboîtés (N=50 ⊂ N=200), ce qui permet d'ajuster le prétraitement
+    sur le plus petit d'entre eux.
+    """
     rng = np.random.default_rng(seed)
     ids: list[np.ndarray] = []
     for label, g in train.groupby("Label", sort=True):
         r = g["raw_id"].to_numpy()
-        if label in rare and len(r) > n:
-            r = rng.choice(r, size=n, replace=False)
+        perm = rng.permutation(r)
+        if label in rare:
+            r = perm[:n]
         ids.append(np.sort(r))
     return np.sort(np.concatenate(ids))

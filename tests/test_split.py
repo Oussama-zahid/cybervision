@@ -48,6 +48,7 @@ def test_reduce_rare_subset() -> None:
     sub = df[df["raw_id"].isin(ids)]
     assert (sub["Label"] == "X").sum() == 50
     assert (sub["Label"] == "Y").sum() == (df["Label"] == "Y").sum()
+    assert set(reduce_rare(df, ["X"], 20, seed=0)) <= set(ids)  # emboîtement
 
 
 @pytest.mark.skipif(not (SPLITS / "manifest.json").exists(), reason="partitions non générées")
@@ -62,6 +63,7 @@ def test_frozen_splits_disjoint_and_hashes() -> None:
         if red.exists():
             assert set(np.load(red)) <= tr
             assert set(np.load(SPLITS / f"reduced_N{n}_val_ids.npy")) <= va
+    assert set(np.load(SPLITS / "reduced_N50_train_ids.npy")) <= set(np.load(SPLITS / "reduced_N200_train_ids.npy"))
 
 
 @pytest.mark.skipif(not (ROOT / "data/interim/flows_split.parquet").exists(), reason="parquet absent")
