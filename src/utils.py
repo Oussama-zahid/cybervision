@@ -58,3 +58,23 @@ def write_json(obj: Any, path: str | Path) -> None:
     p = project_path(path) if not Path(path).is_absolute() else Path(path)
     with open(p, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, indent=2, ensure_ascii=False, default=str)
+
+
+def deep_merge(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
+    """Fusion récursive : b écrase a."""
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def load_run_config(path: str | Path) -> dict[str, Any]:
+    """Charge une config d'expérience avec héritage via la clé ``base`` (chemin relatif au fichier)."""
+    p = Path(path)
+    if not p.is_absolute():
+        p = ROOT / p
+    cfg = load_config(p)
+    if "base" in cfg:
+        base = load_run_config(p.parent / cfg.pop("base"))
+        cfg = deep_merge(base, cfg)
+    return cfg

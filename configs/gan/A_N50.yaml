@@ -1,0 +1,4 @@
+base: base.yaml
+name: A_N50
+variant: A
+regime: reduced_N50

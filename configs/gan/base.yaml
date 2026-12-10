@@ -1,0 +1,27 @@
+# WGAN-GP conditionnel MLP — paramètres communs à toutes les variantes (budget identique).
+seed: 0
+model:
+  z_dim: 64
+  emb_dim: 16
+  g_hidden: [256, 256, 256]
+  d_hidden: [256, 256, 256]
+train:
+  iters: 20000          # itérations du générateur
+  batch: 512
+  n_critic: 5
+  gp_lambda: 10.0
+  lr_g: 1.0e-4
+  lr_d: 1.0e-4
+  betas: [0.5, 0.9]
+  sampler: empirical    # empirical (A/B) | balanced (C)
+  amp: false            # voir README : GP (double rétropropagation) + petits MLP -> fp32
+  log_every: 100
+  snapshot_every: 1000
+  ckpt_every: 1000
+plaus:
+  lambda: 0.0
+aux:
+  weight: 0.0
+select:
+  ratio: 4              # synthétique / réel par classe rare pour l'utilité val
+  seed: 1234

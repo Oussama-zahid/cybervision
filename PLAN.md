@@ -45,3 +45,18 @@ Groupe ZAHID–ZITOUNI–KELLAL. Plan validé le 2026-12-09 (décisions ci-desso
 ## Jour 4 — Livrables
 - Figures, tableaux, analyse des échecs, article (report/), DATA_CARD.md, README.md (+ déclaration Claude Code).
 - Reproduction complète en environnement propre ; vérification automatique chiffres rapport ↔ results/.
+
+---
+## Jour 2 — plan détaillé (2026-12-10)
+Points 1 et 2 du bilan J1 validés (prétraitement ajusté sur N50 ; validation réduite au prorata).
+1. `src/models/` : conditioning.py (embedding de classe), wgan_gp_mlp.py (G, critique), `src/models/train.py`
+   (boucle WGAN-GP, GP λ=10, n_critic=5, Adam(0,5 ; 0,9), checkpoints + reprise automatique, logs CSV, graine).
+2. `src/constraints/penalty.py` : inverse différentiable (torch) + résidus normalisés du catalogue (variante B).
+3. `src/eval/postprocess.py` (arrondi des entiers, clip ≥ borne, binaires dans [0, 1]) identique pour toutes les
+   variantes ; violations AVANT / APRÈS.
+4. Sélection de checkpoint sur la VALIDATION réduite : rang moyen (Borda) de [F1 macro val d'un RF entraîné sur
+   train réduit + synthétique r=4] et [KS moyen classes rares, synthétique vs val]. Test jamais lu.
+5. Runs : régimes N50 (principal) et N200 ; (A) ; (B) λ_plaus ∈ {0,1 ; 1 ; 10} (choix de λ sur la validation).
+6. Pipeline Kaggle (dataset privé = données traitées + code ; kernel GPU privé ; scripts/kaggle_run.sh),
+   validé par au moins un run réel ; décision local vs Kaggle justifiée par le temps mesuré.
+7. Sanity checks : histogrammes réel vs synthétique par classe, corrélations, matrices 8×8 → results/figures/.
