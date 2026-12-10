@@ -15,13 +15,13 @@
     "rows_any[nonneg]": 0.0,
     "rows_any[integer]": 0.0,
     "rows_any[binary]": 0.0,
-    "rows_any[in_set]": 0.830625,
+    "rows_any[in_set]": 0.0,
     "rows_any[bound]": 0.003125,
     "rows_any[order]": 0.930625,
     "rows_any[equality]": 0.9975,
     "rows_any[all]": 1.0,
     "rows_any[all_but_integer]": 1.0,
-    "cell_rate[all_but_integer]": 0.10694602272727273
+    "cell_rate[all_but_integer]": 0.09750710227272727
   },
   "real_train_reference": {
     "rows_any[nonneg]": 0.0,
