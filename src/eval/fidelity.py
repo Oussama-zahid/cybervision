@@ -45,3 +45,20 @@ def class_mean_w1(Zs: np.ndarray, ys: np.ndarray, Zr: np.ndarray, yr: np.ndarray
     vals = [w1_per_feature(Zs[ys == c], Zr[yr == c]).mean() for c in classes
             if (ys == c).any() and (yr == c).any()]
     return float(np.mean(vals))
+
+
+def discriminator_auc(Zr: np.ndarray, Zs: np.ndarray, seed: int = 0, folds: int = 5) -> float:
+    """AUC (validation croisée stratifiée) d'un LightGBM distinguant réel (0) et synthétique (1).
+
+    0,5 = indiscernable ; 1,0 = parfaitement séparable. Les deux échantillons doivent être de même taille.
+    """
+    from lightgbm import LGBMClassifier
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+    from sklearn.metrics import roc_auc_score
+    X = np.concatenate([Zr, Zs])
+    t = np.r_[np.zeros(len(Zr)), np.ones(len(Zs))]
+    clf = LGBMClassifier(n_estimators=200, learning_rate=0.05, num_leaves=31, min_child_samples=10,
+                         random_state=seed, verbose=-1)
+    cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    p = cross_val_predict(clf, X, t, cv=cv, method="predict_proba")[:, 1]
+    return float(roc_auc_score(t, p))
