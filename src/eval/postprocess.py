@@ -6,7 +6,9 @@ Opérations (volontairement minimales, pour que l'apport de B reste mesurable) :
 3. clip à la borne inférieure physique (0, ou -1 pour les sentinelles Init_Win) ;
 4. variables binaires ramenées dans [0, 1] ;
 5. « zéro exact » (v2) : pour une variable décimale ayant une masse en 0 dans l'ensemble d'ajustement,
-   une valeur < moitié de la plus petite valeur positive observée est ramenée à 0 (équivalent de l'arrondi).
+   une valeur < moitié de la plus petite valeur positive observée est ramenée à 0 (équivalent de l'arrondi) ;
+6. catégorie la plus proche (v2) : une variable catégorielle du catalogue (`in_set`, p. ex. Protocol ∈ {0, 6, 17})
+   est ramenée à la modalité valide la plus proche (équivalent catégoriel de l'arrondi).
 Aucune contrainte d'ordre ou d'égalité n'est réparée.
 """
 from __future__ import annotations
@@ -47,6 +49,11 @@ def postprocess(raw: pd.DataFrame, tf: FeatureTransformer, spec: dict,
         out[f] = np.maximum(out[f], lo)
         if f in spec["binary"]:
             out[f] = np.minimum(out[f], 1.0)
+    for f, vals in spec.get("in_set", {}).items():
+        if f in out.columns:
+            v = np.asarray(vals, dtype=np.float64)
+            x = out[f].to_numpy(dtype=np.float64)
+            out[f] = v[np.argmin(np.abs(x[:, None] - v[None, :]), axis=1)]
     return out
 
 

@@ -39,3 +39,11 @@ def test_postprocess_rules() -> None:
     assert out["FIN Flag Count"].tolist() == [1.0, 0.0]
     assert out["Fwd Packet Length Std"].tolist() == [0.0, 42.0]
     assert out["Init_Win_bytes_forward"].tolist() == [-1.0, 8192.0]
+
+
+def test_postprocess_nearest_category() -> None:
+    tf = FeatureTransformer(["Protocol"])
+    tf.integer, tf.features = [True], ["Protocol"]
+    raw = pd.DataFrame({"Protocol": [7.2, 12.0, 2.4, 3.6, 16.0, -1.0]})
+    out = postprocess(raw, tf, SPEC)
+    assert out["Protocol"].tolist() == [6.0, 17.0, 0.0, 6.0, 17.0, 0.0]

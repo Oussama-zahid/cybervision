@@ -35,6 +35,6 @@ for cfg in JOBS:
 with tarfile.open("/kaggle/working/out.tar.gz", "w:gz") as tar:
     for d in ("runs/gan", "results/gan"):
         if os.path.isdir(d):
-            tar.add(d, filter=lambda ti: None if "/snapshots/" in ti.name or ti.name.endswith("state.pt") else ti)
+            tar.add(d, filter=lambda ti: None if ti.name.endswith("state.pt") else ti)  # instantanés gardés (re-sélection)
 shutil.rmtree(work)
 print(f"GPU_SECONDS={time.time() - t0:.0f}")
