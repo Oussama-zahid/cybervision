@@ -1,0 +1,85 @@
+# Catalogue CANDIDAT de contraintes de plausibilité (espace brut, unités CICFlowMeter : µs, octets, paquets).
+# Une contrainte n'est conservée que si le réel la respecte sur l'ensemble d'ajustement (train réduit N=50) :
+#   taux global >= keep.min_rate ET taux minimal par classe >= keep.min_class_rate.
+# Expressions : {Nom de colonne} ; fonctions disponibles : abs, maximum, minimum, where.
+keep:
+  min_rate: 0.999
+  min_class_rate: 0.99
+tolerance:            # égalités approchées : |lhs - rhs| <= atol + rtol * |rhs|   (fixée a priori)
+  atol: 1.0
+  rtol: 0.01
+order_eps: 1.0e-6     # a <= b  toléré si a - b <= eps * (|b| + 1)  (arrondis d'écriture CSV)
+
+nonneg_except: [Init_Win_bytes_forward, Init_Win_bytes_backward]   # ces deux-là : >= -1 (sentinelle)
+
+integer: [Flow Duration, Total Fwd Packets, Total Backward Packets, Total Length of Fwd Packets,
+          Total Length of Bwd Packets, Fwd Packet Length Max, Fwd Packet Length Min, Bwd Packet Length Max,
+          Bwd Packet Length Min, Min Packet Length, Max Packet Length, Flow IAT Max, Flow IAT Min, Fwd IAT Total,
+          Fwd IAT Max, Fwd IAT Min, Bwd IAT Total, Bwd IAT Max, Bwd IAT Min, Protocol, Fwd PSH Flags,
+          Fwd URG Flags, Fwd Header Length, Bwd Header Length, FIN Flag Count, RST Flag Count, PSH Flag Count,
+          ACK Flag Count, URG Flag Count, Down/Up Ratio, Init_Win_bytes_forward, Init_Win_bytes_backward,
+          act_data_pkt_fwd, min_seg_size_forward]
+
+binary: [Fwd PSH Flags, Fwd URG Flags, FIN Flag Count, RST Flag Count, PSH Flag Count, ACK Flag Count,
+         URG Flag Count]
+
+in_set:
+  Protocol: [0, 6, 17]
+
+ge_bound:
+  Total Fwd Packets: 1
+
+order:                # [a, b]  signifie  a <= b
+  - [Fwd Packet Length Min, Fwd Packet Length Mean]
+  - [Fwd Packet Length Mean, Fwd Packet Length Max]
+  - [Bwd Packet Length Min, Bwd Packet Length Mean]
+  - [Bwd Packet Length Mean, Bwd Packet Length Max]
+  - [Min Packet Length, Packet Length Mean]
+  - [Packet Length Mean, Max Packet Length]
+  - [Flow IAT Min, Flow IAT Mean]
+  - [Flow IAT Mean, Flow IAT Max]
+  - [Fwd IAT Min, Fwd IAT Mean]
+  - [Fwd IAT Mean, Fwd IAT Max]
+  - [Bwd IAT Min, Bwd IAT Mean]
+  - [Bwd IAT Mean, Bwd IAT Max]
+  - [Fwd Packet Length Max, Max Packet Length]
+  - [Bwd Packet Length Max, Max Packet Length]
+  - [Min Packet Length, Fwd Packet Length Min]
+  - [Flow IAT Max, Flow Duration]
+  - [Fwd IAT Total, Flow Duration]
+  - [Bwd IAT Total, Flow Duration]
+  - [Fwd IAT Max, Fwd IAT Total]
+  - [Bwd IAT Max, Bwd IAT Total]
+  - [act_data_pkt_fwd, Total Fwd Packets]
+
+equality:             # lhs ≈ rhs (tolérance ci-dessus), évaluée seulement là où `when` est vrai
+  - name: total_fwd_bytes
+    lhs: "{Total Length of Fwd Packets}"
+    rhs: "{Total Fwd Packets} * {Fwd Packet Length Mean}"
+  - name: total_bwd_bytes
+    lhs: "{Total Length of Bwd Packets}"
+    rhs: "{Total Backward Packets} * {Bwd Packet Length Mean}"
+  - name: flow_bytes_rate
+    lhs: "{Flow Bytes/s}"
+    rhs: "({Total Length of Fwd Packets} + {Total Length of Bwd Packets}) * 1e6 / {Flow Duration}"
+    when: "{Flow Duration} > 0"
+  - name: flow_packets_rate
+    lhs: "{Flow Packets/s}"
+    rhs: "({Total Fwd Packets} + {Total Backward Packets}) * 1e6 / {Flow Duration}"
+    when: "{Flow Duration} > 0"
+  - name: bwd_packets_rate
+    lhs: "{Bwd Packets/s}"
+    rhs: "{Total Backward Packets} * 1e6 / {Flow Duration}"
+    when: "{Flow Duration} > 0"
+  - name: flow_iat_mean
+    lhs: "{Flow IAT Mean}"
+    rhs: "{Flow Duration} / ({Total Fwd Packets} + {Total Backward Packets} - 1)"
+    when: "{Total Fwd Packets} + {Total Backward Packets} > 1"
+  - name: fwd_iat_mean
+    lhs: "{Fwd IAT Mean}"
+    rhs: "{Fwd IAT Total} / ({Total Fwd Packets} - 1)"
+    when: "{Total Fwd Packets} > 1"
+  - name: no_bwd_no_bwd_bytes
+    lhs: "{Total Length of Bwd Packets}"
+    rhs: "0 * {Total Backward Packets}"
+    when: "{Total Backward Packets} == 0"

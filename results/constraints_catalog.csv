@@ -1,0 +1,126 @@
+constraint,kind,features,rate,min_class_rate,worst_class,differentiable,rate_full_train,min_class_rate_full_train,kept
+ge0[Flow Duration],nonneg,Flow Duration,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Total Fwd Packets],nonneg,Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Total Backward Packets],nonneg,Total Backward Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Total Length of Fwd Packets],nonneg,Total Length of Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Total Length of Bwd Packets],nonneg,Total Length of Bwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd Packet Length Max],nonneg,Fwd Packet Length Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd Packet Length Min],nonneg,Fwd Packet Length Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd Packet Length Mean],nonneg,Fwd Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Packet Length Max],nonneg,Bwd Packet Length Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Packet Length Min],nonneg,Bwd Packet Length Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Packet Length Mean],nonneg,Bwd Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Min Packet Length],nonneg,Min Packet Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Max Packet Length],nonneg,Max Packet Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Packet Length Mean],nonneg,Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow IAT Mean],nonneg,Flow IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow IAT Max],nonneg,Flow IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow IAT Min],nonneg,Flow IAT Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd IAT Total],nonneg,Fwd IAT Total,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd IAT Mean],nonneg,Fwd IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd IAT Max],nonneg,Fwd IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd IAT Min],nonneg,Fwd IAT Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd IAT Total],nonneg,Bwd IAT Total,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd IAT Mean],nonneg,Bwd IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd IAT Max],nonneg,Bwd IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd IAT Min],nonneg,Bwd IAT Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow Bytes/s],nonneg,Flow Bytes/s,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow Packets/s],nonneg,Flow Packets/s,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Protocol],nonneg,Protocol,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd Packet Length Std],nonneg,Fwd Packet Length Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Packet Length Std],nonneg,Bwd Packet Length Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Flow IAT Std],nonneg,Flow IAT Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd IAT Std],nonneg,Fwd IAT Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd IAT Std],nonneg,Bwd IAT Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd PSH Flags],nonneg,Fwd PSH Flags,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd URG Flags],nonneg,Fwd URG Flags,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Fwd Header Length],nonneg,Fwd Header Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Header Length],nonneg,Bwd Header Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Bwd Packets/s],nonneg,Bwd Packets/s,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Packet Length Std],nonneg,Packet Length Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[FIN Flag Count],nonneg,FIN Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[RST Flag Count],nonneg,RST Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[PSH Flag Count],nonneg,PSH Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[ACK Flag Count],nonneg,ACK Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[URG Flag Count],nonneg,URG Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Down/Up Ratio],nonneg,Down/Up Ratio,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge-1[Init_Win_bytes_forward],nonneg,Init_Win_bytes_forward,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge-1[Init_Win_bytes_backward],nonneg,Init_Win_bytes_backward,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[act_data_pkt_fwd],nonneg,act_data_pkt_fwd,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[min_seg_size_forward],nonneg,min_seg_size_forward,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Active Mean],nonneg,Active Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Active Std],nonneg,Active Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Idle Mean],nonneg,Idle Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge0[Idle Std],nonneg,Idle Std,1.0,1.0,BENIGN,True,1.0,1.0,True
+int[Flow Duration],integer,Flow Duration,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Total Fwd Packets],integer,Total Fwd Packets,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Total Backward Packets],integer,Total Backward Packets,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Total Length of Fwd Packets],integer,Total Length of Fwd Packets,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Total Length of Bwd Packets],integer,Total Length of Bwd Packets,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd Packet Length Max],integer,Fwd Packet Length Max,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd Packet Length Min],integer,Fwd Packet Length Min,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd Packet Length Max],integer,Bwd Packet Length Max,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd Packet Length Min],integer,Bwd Packet Length Min,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Min Packet Length],integer,Min Packet Length,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Max Packet Length],integer,Max Packet Length,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Flow IAT Max],integer,Flow IAT Max,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Flow IAT Min],integer,Flow IAT Min,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd IAT Total],integer,Fwd IAT Total,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd IAT Max],integer,Fwd IAT Max,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd IAT Min],integer,Fwd IAT Min,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd IAT Total],integer,Bwd IAT Total,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd IAT Max],integer,Bwd IAT Max,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd IAT Min],integer,Bwd IAT Min,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Protocol],integer,Protocol,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd PSH Flags],integer,Fwd PSH Flags,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd URG Flags],integer,Fwd URG Flags,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Fwd Header Length],integer,Fwd Header Length,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Bwd Header Length],integer,Bwd Header Length,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[FIN Flag Count],integer,FIN Flag Count,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[RST Flag Count],integer,RST Flag Count,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[PSH Flag Count],integer,PSH Flag Count,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[ACK Flag Count],integer,ACK Flag Count,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[URG Flag Count],integer,URG Flag Count,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Down/Up Ratio],integer,Down/Up Ratio,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Init_Win_bytes_forward],integer,Init_Win_bytes_forward,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[Init_Win_bytes_backward],integer,Init_Win_bytes_backward,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[act_data_pkt_fwd],integer,act_data_pkt_fwd,1.0,1.0,BENIGN,False,1.0,1.0,True
+int[min_seg_size_forward],integer,min_seg_size_forward,1.0,1.0,BENIGN,False,1.0,1.0,True
+bin[Fwd PSH Flags],binary,Fwd PSH Flags,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[Fwd URG Flags],binary,Fwd URG Flags,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[FIN Flag Count],binary,FIN Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[RST Flag Count],binary,RST Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[PSH Flag Count],binary,PSH Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[ACK Flag Count],binary,ACK Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+bin[URG Flag Count],binary,URG Flag Count,1.0,1.0,BENIGN,True,1.0,1.0,True
+set[Protocol],in_set,Protocol,1.0,1.0,BENIGN,True,1.0,1.0,True
+ge1[Total Fwd Packets],bound,Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+Fwd Packet Length Min <= Fwd Packet Length Mean,order,Fwd Packet Length Min | Fwd Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Fwd Packet Length Mean <= Fwd Packet Length Max,order,Fwd Packet Length Mean | Fwd Packet Length Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd Packet Length Min <= Bwd Packet Length Mean,order,Bwd Packet Length Min | Bwd Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd Packet Length Mean <= Bwd Packet Length Max,order,Bwd Packet Length Mean | Bwd Packet Length Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+Min Packet Length <= Packet Length Mean,order,Min Packet Length | Packet Length Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Packet Length Mean <= Max Packet Length,order,Packet Length Mean | Max Packet Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+Flow IAT Min <= Flow IAT Mean,order,Flow IAT Min | Flow IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Flow IAT Mean <= Flow IAT Max,order,Flow IAT Mean | Flow IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+Fwd IAT Min <= Fwd IAT Mean,order,Fwd IAT Min | Fwd IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Fwd IAT Mean <= Fwd IAT Max,order,Fwd IAT Mean | Fwd IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd IAT Min <= Bwd IAT Mean,order,Bwd IAT Min | Bwd IAT Mean,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd IAT Mean <= Bwd IAT Max,order,Bwd IAT Mean | Bwd IAT Max,1.0,1.0,BENIGN,True,1.0,1.0,True
+Fwd Packet Length Max <= Max Packet Length,order,Fwd Packet Length Max | Max Packet Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd Packet Length Max <= Max Packet Length,order,Bwd Packet Length Max | Max Packet Length,1.0,1.0,BENIGN,True,1.0,1.0,True
+Min Packet Length <= Fwd Packet Length Min,order,Min Packet Length | Fwd Packet Length Min,1.0,1.0,BENIGN,True,1.0,1.0,True
+Flow IAT Max <= Flow Duration,order,Flow IAT Max | Flow Duration,0.9877541291968358,0.76,DoS Slowhttptest,True,0.9788981472516332,0.7890201085221832,False
+Fwd IAT Total <= Flow Duration,order,Fwd IAT Total | Flow Duration,0.94445875956608,0.5,DoS Slowhttptest,True,0.9314431844717702,0.5521029504080351,False
+Bwd IAT Total <= Flow Duration,order,Bwd IAT Total | Flow Duration,0.9732407431265944,0.56,SSH-Patator,True,0.9557971716113158,0.5494276795005203,False
+Fwd IAT Max <= Fwd IAT Total,order,Fwd IAT Max | Fwd IAT Total,1.0,1.0,BENIGN,True,1.0,1.0,True
+Bwd IAT Max <= Bwd IAT Total,order,Bwd IAT Max | Bwd IAT Total,1.0,1.0,BENIGN,True,1.0,1.0,True
+act_data_pkt_fwd <= Total Fwd Packets,order,act_data_pkt_fwd | Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+total_fwd_bytes,equality,Fwd Packet Length Mean | Total Fwd Packets | Total Length of Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+total_bwd_bytes,equality,Bwd Packet Length Mean | Total Backward Packets | Total Length of Bwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+flow_bytes_rate,equality,Flow Bytes/s | Flow Duration | Total Length of Bwd Packets | Total Length of Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+flow_packets_rate,equality,Flow Duration | Flow Packets/s | Total Backward Packets | Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+bwd_packets_rate,equality,Bwd Packets/s | Flow Duration | Total Backward Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+flow_iat_mean,equality,Flow Duration | Flow IAT Mean | Total Backward Packets | Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+fwd_iat_mean,equality,Fwd IAT Mean | Fwd IAT Total | Total Fwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
+no_bwd_no_bwd_bytes,equality,Total Backward Packets | Total Length of Bwd Packets,1.0,1.0,BENIGN,True,1.0,1.0,True
