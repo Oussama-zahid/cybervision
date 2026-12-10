@@ -1,0 +1,59 @@
+# Configuration des données — CyberVision Gen
+seed: 42
+
+paths:
+  raw_dir: data/raw/cic_generated_labelled_flows
+  interim_dir: data/interim
+  processed_dir: data/processed
+  splits_dir: data/splits
+  results_dir: results
+
+ingest:
+  encoding: latin-1            # les labels Web Attack contiennent l'octet 0x96
+  # Colonnes d'identification : servent à l'audit / à la partition, JAMAIS de features.
+  id_columns: [Flow ID, Source IP, Source Port, Destination IP, Destination Port, Timestamp]
+  # Format 12 h sans AM/PM (heures de bureau 8 h–18 h) : une heure < pm_threshold est de l'après-midi.
+  pm_threshold: 8
+
+labels:
+  rename:                       # après remplacement de 0x96 par "-"
+    "Web Attack - Brute Force": Web Attack
+    "Web Attack - XSS": Web Attack
+    "Web Attack - Sql Injection": Web Attack
+  exclude: [Infiltration, Heartbleed]
+
+clean:
+  drop_duplicate_columns: [Fwd Header Length.1]
+  # Colonnes dont une valeur négative est physiquement impossible -> ligne supprimée.
+  # (Init_Win_bytes_* = -1 est une sentinelle « inconnu » et est conservée.)
+  negative_allowed: [Init_Win_bytes_forward, Init_Win_bytes_backward]
+
+subsample:                      # traitabilité (avant partition, tirage uniforme dans chaque fenêtre)
+  benign_total: 200000          # réparti proportionnellement entre fichiers
+  cap:
+    DoS Hulk: 30000
+    DDoS: 30000
+
+split:
+  window_keys: [file, Label]
+  test_frac: 0.30               # derniers 30 % de chaque fenêtre -> test
+  val_frac_of_train: 0.15       # derniers 15 % du train de chaque fenêtre -> validation
+  time_unit: min                # la coupure se fait sur une frontière de minute
+
+features:
+  max_features: 64
+  min_unique_train: 2           # variance nulle sur le train -> retirée
+  redundancy_spearman: 0.99     # |rho| >= seuil sur le train -> on garde la variable prioritaire
+  # Priorité en cas de redondance : variables utilisées par les contraintes d'abord.
+  priority: [Flow Duration, Total Fwd Packets, Total Backward Packets, Total Length of Fwd Packets,
+             Total Length of Bwd Packets, Fwd Packet Length Max, Fwd Packet Length Min, Fwd Packet Length Mean,
+             Bwd Packet Length Max, Bwd Packet Length Min, Bwd Packet Length Mean, Min Packet Length,
+             Max Packet Length, Packet Length Mean, Flow IAT Mean, Flow IAT Max, Flow IAT Min,
+             Fwd IAT Total, Fwd IAT Mean, Fwd IAT Max, Fwd IAT Min, Bwd IAT Total, Bwd IAT Mean, Bwd IAT Max,
+             Bwd IAT Min, Flow Bytes/s, Flow Packets/s]
+  heavy_tail_ratio: 10.0        # log1p si q99 / (médiane + 1) > ratio (valeurs >= 0 sur le train)
+  scaler: standard              # standard | minmax
+
+reduced:
+  rare_classes: [DoS GoldenEye, FTP-Patator, DoS slowloris, DoS Slowhttptest, SSH-Patator, PortScan, Bot, Web Attack]
+  n_per_class: [200, 50]

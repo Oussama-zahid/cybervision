@@ -1,0 +1,39 @@
+# --- Secrets (jamais versionnés) ---
+.secrets/
+kaggle.json
+access_token
+*.token
+.env
+
+# --- Données : brutes (contiennent IP), traitées, synthétiques volumineuses ---
+data/raw/
+data/processed/
+data/synthetic/**/*.parquet
+data/synthetic/**/*.csv
+data/interim/
+# Les listes d'index de partition SONT versionnées (data/splits/*.npy + manifest)
+
+# --- Artefacts d'entraînement ---
+checkpoints/
+runs/
+*.pt
+*.ckpt
+!models_release/*.pt
+kaggle/out/
+kaggle/build/
+
+# --- Python / environnement ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- Divers ---
+.vscode/
+.idea/
+*.log
+Thumbs.db
+desktop.ini
