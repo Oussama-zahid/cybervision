@@ -4,7 +4,7 @@
 
 ### Fait
 - Environnement : `.venv` Python 3.11, `requirements.txt` figé (torch 2.11 + CUDA 12.8 : GPU local RTX A2000 8 Go
-  opérationnel), CLI Kaggle 2.2.5 authentifié (jeton dans `.secrets/`, ignoré par git). Dépôt git, 10 commits.
+  opérationnel), CLI Kaggle 2.2.5 authentifié (jeton dans `.secrets/`, ignoré par git). Dépôt git, 10 commits (dont ce bilan).
 - Audit (`results/data_audit.md`) : 8 CSV, 2 830 743 flux ; 70 noms de colonnes avec espace ; `Fwd Header Length`
   dupliquée ; 288 602 lignes vides ; Timestamp en 12 h **sans AM/PM** (corrigé : heure < 8 → +12 h) ; débits NaN/inf
   uniquement quand `Flow Duration = 0` ; `Init_Win_bytes = -1` (sentinelle).
