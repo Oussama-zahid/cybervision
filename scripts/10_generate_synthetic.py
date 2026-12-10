@@ -18,16 +18,11 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.eval.augment import target_counts  # noqa: E402
-from src.eval.data import load_meta, load_split, load_transformer, load_zero_snap  # noqa: E402
-from src.eval.postprocess import postprocess, to_raw  # noqa: E402
+from src.eval.data import load_kept_catalog, load_meta, load_split, load_transformer, load_zero_snap  # noqa: E402
+from src.eval.synthetic import synthetic_path  # noqa: E402
+from src.eval.postprocess import postprocess, to_raw, violation_summary  # noqa: E402
 from src.models.train import build_models, generate  # noqa: E402
 from src.utils import ROOT, load_config, load_run_config, sha256_file, write_json  # noqa: E402
-
-
-def synthetic_path(run: str, ratio: float, seed: int) -> Path:
-    """Chemin du fichier synthétique d'un run."""
-    cfg = load_run_config(ROOT / "configs" / "gan" / f"{run}.yaml")
-    return ROOT / "data" / "synthetic" / cfg["variant"] / cfg["regime"] / f"{run}_r{ratio:g}_s{seed}.parquet"
 
 
 def main() -> None:
@@ -41,6 +36,7 @@ def main() -> None:
     classes = meta["classes"]
     rare = [classes.index(c) for c in dcfg["reduced"]["rare_classes"]]
     tf, spec, snap = load_transformer(), load_config("configs/constraints.yaml"), load_zero_snap()
+    cat = load_kept_catalog(tf.features)
     train = load_split("train", f"{cfg['regime']}_train_ids")
     G, _ = build_models(cfg, train.Z.shape[1], len(classes))
     gpath = ROOT / "runs" / "gan" / args.run / "G_selected.pt"
@@ -50,14 +46,16 @@ def main() -> None:
         counts = target_counts(train.y, rare, r)
         for s in args.seeds:
             Zs, ys = generate(G, counts, cfg["model"]["z_dim"], 1000 + s, "cpu")
-            df = postprocess(to_raw(Zs, tf), tf, spec, snap)
+            before = to_raw(Zs, tf)
+            df = postprocess(before, tf, spec, snap)
+            viol = {"before": violation_summary(cat, before), "after": violation_summary(cat, df)}
             df["label"] = np.array(classes)[ys]
             df["y"] = ys
             out = synthetic_path(args.run, r, s)
             out.parent.mkdir(parents=True, exist_ok=True)
             df.to_parquet(out, index=False)
             files[out.name] = {"n": len(df), "ratio": r, "seed": s, "generation_seed": 1000 + s,
-                               "sha256": sha256_file(out)}
+                               "sha256": sha256_file(out), "violations": viol}
     sel = json.loads((ROOT / "results" / "gan" / args.run / "selected.json").read_text(encoding="utf-8"))
     write_json({"run": args.run, "variant": cfg["variant"], "regime": cfg["regime"],
                 "generator_weights": str(gpath.relative_to(ROOT)), "generator_sha256": sha256_file(gpath),

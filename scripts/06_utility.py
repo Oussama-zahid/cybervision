@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.eval.data import load_meta, load_split, load_transformer  # noqa: E402
 from src.eval.augment import concat_synthetic  # noqa: E402
+from src.eval.synthetic import generator_run, load_lambda_choice, load_synthetic  # noqa: E402
 from src.eval.utility import aggregate, make_augmenter, per_run_row, run_one, run_tag  # noqa: E402
 from src.utils import ROOT, load_config, load_run_config, set_seed  # noqa: E402
 
@@ -47,25 +48,20 @@ def main() -> None:
         print(f"{len(prev)} exécutions réutilisées depuis {cfg['reuse']}")
     done = set(pd.read_csv(runs_csv)["tag"]) if runs_csv.exists() else set()
     tf = load_transformer()
-    choice_path = ROOT / "results" / "gan" / "lambda_choice.json"
-    lam_choice = json.loads(choice_path.read_text(encoding="utf-8")) if choice_path.exists() else {}
 
-    def generator_run(regime: str, aug: str) -> str:
-        """Nom du run générateur d'une variante ; B « auto » = λ retenu sur la validation."""
-        name = cfg["generators"][regime][aug]
-        return lam_choice[regime]["chosen_run"] if name == "auto" else name
+    def generator_run_(regime: str, aug: str) -> str:
+        """Run générateur d'une variante (B « auto » -> lambda retenu sur la validation)."""
+        return generator_run(cfg["generators"], regime, aug)
 
     def make_loader(regime: str):
         def loader(aug: str, Z: np.ndarray, y: np.ndarray, r: float, s: int):
-            sys.path.insert(0, str(ROOT / "scripts"))
-            from importlib import import_module
-            path = import_module("10_generate_synthetic").synthetic_path(generator_run(regime, aug), r, s)
-            syn = pd.read_parquet(path)
+            syn = load_synthetic(generator_run_(regime, aug), r, s)
             return concat_synthetic(Z, y, tf.transform(syn).astype(np.float32), syn["y"].to_numpy(np.int64))
         return loader
 
     if "generators" in cfg:  # trace : run générateur effectivement utilisé par variante
-        resolved = {reg: {aug: generator_run(reg, aug) for aug in m if lam_choice.get(reg) or m[aug] != "auto"}
+        lam = load_lambda_choice()
+        resolved = {reg: {aug: generator_run_(reg, aug) for aug in m if reg in lam or m[aug] != "auto"}
                     for reg, m in cfg["generators"].items()}
         (out / "generators_resolved.json").write_text(json.dumps(resolved, indent=2), encoding="utf-8")
     test = load_split("test")

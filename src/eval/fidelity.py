@@ -58,7 +58,7 @@ def discriminator_auc(Zr: np.ndarray, Zs: np.ndarray, seed: int = 0, folds: int 
     X = np.concatenate([Zr, Zs])
     t = np.r_[np.zeros(len(Zr)), np.ones(len(Zs))]
     clf = LGBMClassifier(n_estimators=200, learning_rate=0.05, num_leaves=31, min_child_samples=10,
-                         random_state=seed, verbose=-1)
+                         random_state=seed, n_jobs=4, verbose=-1)
     cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
     p = cross_val_predict(clf, X, t, cv=cv, method="predict_proba")[:, 1]
     return float(roc_auc_score(t, p))
