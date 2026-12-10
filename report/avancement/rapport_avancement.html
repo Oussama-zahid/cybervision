@@ -1,0 +1,688 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport d'avancement — CyberVision Gen</title>
+<style>
+    @page { size: A4; margin: 16mm 15mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #191919; font-size: 10.5pt; line-height: 1.45; }
+    h1 { font-size: 19pt; margin: 0 0 4px; } h2 { font-size: 13.5pt; margin: 22px 0 6px; border-bottom: 1px solid #e6e6e6;
+    padding-bottom: 3px; } h3 { font-size: 11pt; margin: 14px 0 4px; }
+    .meta { color: #666; margin-bottom: 14px; } .box { background: #f4f8fd; border-left: 3px solid #257de0;
+    padding: 8px 12px; margin: 10px 0; } .warn { background: #fff6ef; border-left: 3px solid #f47230; }
+    table { border-collapse: collapse; margin: 6px 0 10px; font-size: 9pt; width: 100%; }
+    th { text-align: left; color: #666; font-weight: 600; border-bottom: 1px solid #ccc; padding: 3px 6px; }
+    td { border-bottom: 1px solid #eee; padding: 3px 6px; white-space: nowrap; } img { width: 100%; margin: 6px 0; }
+    .cap { color: #666; font-size: 9pt; margin-top: -2px; } ul { margin: 4px 0 8px 18px; padding: 0; }
+    .status td:nth-child(2) { white-space: nowrap; } .small { font-size: 9pt; color: #666; }
+    </style></head><body>
+<h1>CyberVision Gen — rapport d'avancement</h1>
+<div class="meta">Fiche 11 : synthèse de matrices de caractéristiques d'intrusion par WGAN-GP · Groupe ZAHID – ZITOUNI – KELLAL ·
+10/12/2026 · Tous les chiffres sont lus dans les fichiers <code>results/</code> du dépôt par <code>scripts/report_progress.py</code>.</div>
+
+<h2>1. Synthèse</h2>
+<table class="dataframe status">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Étape</th>
+      <th>État</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Jour 1 — données, partition figée, contraintes, baselines</td>
+      <td>Terminé</td>
+    </tr>
+    <tr>
+      <td>Jour 2 — WGAN-GP (A) et (B), pipeline Kaggle</td>
+      <td>En cours (v2 relancée après diagnostic)</td>
+    </tr>
+    <tr>
+      <td>Jour 3 — variante (C), ablations, grille d'utilité, fidélité, mémorisation</td>
+      <td>À faire</td>
+    </tr>
+    <tr>
+      <td>Jour 4 — figures, article, DATA_CARD, README, reproduction</td>
+      <td>À faire (README / DATA_CARD amorcés)</td>
+    </tr>
+  </tbody>
+</table>
+<div class="box"><b>Points clés.</b>
+<ul>
+<li>Partition temporelle figée (SHA256 versionnés), doublons retirés <b>avant</b> partition, test jamais utilisé pour une sélection.</li>
+<li>Baselines : en régime N = 50, SMOTE améliore nettement le F1 macro (MLP : +0,055, IC disjoints) ;
+en N = 200, gain non significatif. Le régime N = 50 est la cible principale des générateurs.</li>
+<li>Classe Bot : rappel test nul pour tous les modèles (glissement temporel / artefact d'étiquetage, §4).</li>
+<li>Générateurs v1 inexploitables (sous-entraînement, variables gonflées en zéro, divergence NaN de B) :
+diagnostic et corrections validées par le groupe, v2 en cours (§5).</li>
+</ul></div>
+
+<h2>2. Données et protocole</h2>
+<p>Source : CIC-IDS2017, version <i>TrafficLabelling</i> (8 CSV CICFlowMeter, 85 colonnes). Anomalies relevées à l'audit
+(<code>results/data_audit.md</code>) : 70 noms de colonnes préfixés d'une espace, colonne <code>Fwd Header Length</code> dupliquée,
+288 602 lignes vides, Timestamp en horloge 12 h <b>sans AM/PM</b> (corrigé : heure &lt; 8 → +12 h), débits NaN/inf
+uniquement quand <code>Flow Duration = 0</code>, sentinelle <code>Init_Win_bytes = −1</code>.</p>
+<h3>Nettoyage, classes et partition</h3>
+<ul>
+<li>Lignes à débit indéfini ou à valeur négative impossible supprimées ; groupes de features identiques à labels
+contradictoires supprimés ; <b>doublons (features + label) supprimés avant la partition</b> (première occurrence chronologique).
+PortScan passe de 158 930 à 1 850 flux distincts.</li>
+<li>11 classes : Web Attack = Brute Force + XSS + Sql Injection ; Infiltration (36) et Heartbleed (11) exclues ;
+BENIGN sous-échantillonné à 200 000, DoS Hulk et DDoS à 30 000 (traitabilité).</li>
+<li>Partition temporelle par fenêtre (fichier, classe) : 70 % train / 30 % test coupés sur une frontière de minute,
+validation = derniers 15 % du train. Fractions effectives : train 0,594,
+val 0,108, test 0,297.</li>
+<li>Régime réduit : 8 classes rares ramenées à N = 200 ou N = 50 exemples dans le train (sous-ensembles emboîtés),
+validation réduite au prorata (36 et 9 par classe rare). Générateurs et classifieurs « réel seul » utilisent
+exactement le même sous-ensemble.</li>
+</ul>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Label</th>
+      <th>avant</th>
+      <th>doublon (features + label)</th>
+      <th>conflit de labels</th>
+      <th>après nettoyage</th>
+      <th>après sous-échant.</th>
+      <th>train</th>
+      <th>val</th>
+      <th>test</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>BENIGN</td>
+      <td>2 273 097</td>
+      <td>373 146</td>
+      <td>1 178</td>
+      <td>1 894 265</td>
+      <td>200 000</td>
+      <td>118 962</td>
+      <td>21 143</td>
+      <td>59 895</td>
+    </tr>
+    <tr>
+      <td>DoS Hulk</td>
+      <td>231 073</td>
+      <td>52 528</td>
+      <td>4 882</td>
+      <td>172 555</td>
+      <td>30 000</td>
+      <td>18 131</td>
+      <td>3 111</td>
+      <td>8 758</td>
+    </tr>
+    <tr>
+      <td>PortScan</td>
+      <td>158 930</td>
+      <td>80 689</td>
+      <td>76 265</td>
+      <td>1 850</td>
+      <td>1 850</td>
+      <td>672</td>
+      <td>537</td>
+      <td>641</td>
+    </tr>
+    <tr>
+      <td>DDoS</td>
+      <td>128 027</td>
+      <td>8</td>
+      <td>6</td>
+      <td>127 992</td>
+      <td>30 000</td>
+      <td>17 743</td>
+      <td>3 037</td>
+      <td>9 220</td>
+    </tr>
+    <tr>
+      <td>DoS GoldenEye</td>
+      <td>10 293</td>
+      <td>7</td>
+      <td>0</td>
+      <td>10 281</td>
+      <td>10 281</td>
+      <td>6 161</td>
+      <td>1 330</td>
+      <td>2 790</td>
+    </tr>
+    <tr>
+      <td>FTP-Patator</td>
+      <td>7 938</td>
+      <td>2 004</td>
+      <td>0</td>
+      <td>5 927</td>
+      <td>5 927</td>
+      <td>3 541</td>
+      <td>645</td>
+      <td>1 741</td>
+    </tr>
+    <tr>
+      <td>SSH-Patator</td>
+      <td>5 897</td>
+      <td>2 678</td>
+      <td>0</td>
+      <td>3 217</td>
+      <td>3 217</td>
+      <td>1 922</td>
+      <td>351</td>
+      <td>944</td>
+    </tr>
+    <tr>
+      <td>DoS slowloris</td>
+      <td>5 796</td>
+      <td>411</td>
+      <td>2</td>
+      <td>5 383</td>
+      <td>5 383</td>
+      <td>3 186</td>
+      <td>650</td>
+      <td>1 547</td>
+    </tr>
+    <tr>
+      <td>DoS Slowhttptest</td>
+      <td>5 499</td>
+      <td>271</td>
+      <td>0</td>
+      <td>5 228</td>
+      <td>5 228</td>
+      <td>3 133</td>
+      <td>843</td>
+      <td>1 252</td>
+    </tr>
+    <tr>
+      <td>Web Attack</td>
+      <td>2 180</td>
+      <td>37</td>
+      <td>0</td>
+      <td>2 143</td>
+      <td>2 143</td>
+      <td>1 277</td>
+      <td>226</td>
+      <td>640</td>
+    </tr>
+    <tr>
+      <td>Bot</td>
+      <td>1 966</td>
+      <td>423</td>
+      <td>120</td>
+      <td>1 413</td>
+      <td>1 413</td>
+      <td>849</td>
+      <td>142</td>
+      <td>422</td>
+    </tr>
+    <tr>
+      <td>Infiltration</td>
+      <td>36</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Heartbleed</td>
+      <td>11</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+<p class="cap">Tableau 1 — Effectifs par classe à chaque étape (<code>results/cleaning_report.md</code>).</p>
+
+<h3>Variables, encodage 8×8 et contraintes</h3>
+<p>53 variables retenues (constantes et redondantes |ρ Spearman| ≥ 0,99 retirées, variables des contraintes conservées),
+log1p sur 43 variables à queue lourde, standardisation ; tout est ajusté sur le train réduit N = 50 uniquement
+(inclus dans tous les trains). Encodage 8×8 ligne par ligne, 11 cases de padding masquées, aller-retour testé.
+Catalogue de contraintes vérifié sur le réel : 122 conservées sur 125 candidates.</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Type</th>
+      <th>Conservées</th>
+      <th>Candidates</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>binary</td>
+      <td>7</td>
+      <td>7</td>
+    </tr>
+    <tr>
+      <td>bound</td>
+      <td>1</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>equality</td>
+      <td>8</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <td>in_set</td>
+      <td>1</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>integer</td>
+      <td>34</td>
+      <td>34</td>
+    </tr>
+    <tr>
+      <td>nonneg</td>
+      <td>53</td>
+      <td>53</td>
+    </tr>
+    <tr>
+      <td>order</td>
+      <td>18</td>
+      <td>21</td>
+    </tr>
+  </tbody>
+</table>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Contrainte rejetée</th>
+      <th>Respect global (réel)</th>
+      <th>Respect min. par classe</th>
+      <th>Pire classe</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Flow IAT Max &lt;= Flow Duration</td>
+      <td>0,988</td>
+      <td>0,760</td>
+      <td>DoS Slowhttptest</td>
+    </tr>
+    <tr>
+      <td>Fwd IAT Total &lt;= Flow Duration</td>
+      <td>0,944</td>
+      <td>0,500</td>
+      <td>DoS Slowhttptest</td>
+    </tr>
+    <tr>
+      <td>Bwd IAT Total &lt;= Flow Duration</td>
+      <td>0,973</td>
+      <td>0,560</td>
+      <td>SSH-Patator</td>
+    </tr>
+  </tbody>
+</table>
+<p class="cap">Tableau 2 — Contraintes par type, et contraintes rejetées car violées par les données réelles
+(artefact connu de CICFlowMeter).</p>
+
+<h2>3. Baselines (Jour 1)</h2>
+<p>18 configurations × 3 graines (forêt aléatoire, LightGBM, MLP ; réel seul, réel + SMOTE en quantité r × N par classe rare),
+évaluées sur le test réel. Hyperparamètres fixés a priori ; LightGBM a reçu une régularisation (min_sum_hessian_in_leaf,
+reg_lambda) choisie sur un critère de convergence <b>sur le train</b> (divergence initiale).</p>
+<img src="fig_baselines.png" alt="F1 macro des baselines">
+<p class="cap">Figure 1 — F1 macro moyen (3 graines) et IC 95 % bootstrap sur le test.</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Régime</th>
+      <th>Modèle</th>
+      <th>Condition</th>
+      <th>F1 macro [IC 95 %]</th>
+      <th>Rappel moyen rares [IC 95 %]</th>
+      <th>Rappel Bot</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>N50</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel seul</td>
+      <td>0,796 [0,791 ; 0,800]</td>
+      <td>0,663 [0,655 ; 0,671]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,808 [0,803 ; 0,812]</td>
+      <td>0,685 [0,677 ; 0,692]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,815 [0,811 ; 0,819]</td>
+      <td>0,700 [0,693 ; 0,708]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>LightGBM</td>
+      <td>Réel seul</td>
+      <td>0,795 [0,790 ; 0,799]</td>
+      <td>0,655 [0,647 ; 0,662]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>LightGBM</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,814 [0,810 ; 0,818]</td>
+      <td>0,692 [0,685 ; 0,699]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>LightGBM</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,817 [0,812 ; 0,821]</td>
+      <td>0,715 [0,708 ; 0,722]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>MLP</td>
+      <td>Réel seul</td>
+      <td>0,777 [0,772 ; 0,781]</td>
+      <td>0,645 [0,638 ; 0,653]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>MLP</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,822 [0,819 ; 0,826]</td>
+      <td>0,725 [0,718 ; 0,731]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N50</td>
+      <td>MLP</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,832 [0,828 ; 0,836]</td>
+      <td>0,759 [0,753 ; 0,765]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel seul</td>
+      <td>0,837 [0,834 ; 0,841]</td>
+      <td>0,754 [0,747 ; 0,761]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,839 [0,836 ; 0,843]</td>
+      <td>0,760 [0,753 ; 0,766]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>Forêt aléatoire</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,842 [0,838 ; 0,845]</td>
+      <td>0,767 [0,761 ; 0,774]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>LightGBM</td>
+      <td>Réel seul</td>
+      <td>0,840 [0,835 ; 0,843]</td>
+      <td>0,768 [0,761 ; 0,774]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>LightGBM</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,840 [0,835 ; 0,843]</td>
+      <td>0,772 [0,765 ; 0,778]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>LightGBM</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,843 [0,839 ; 0,847]</td>
+      <td>0,770 [0,764 ; 0,777]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>MLP</td>
+      <td>Réel seul</td>
+      <td>0,844 [0,841 ; 0,848]</td>
+      <td>0,779 [0,773 ; 0,785]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>MLP</td>
+      <td>Réel + SMOTE (r = 1)</td>
+      <td>0,844 [0,841 ; 0,847]</td>
+      <td>0,773 [0,767 ; 0,779]</td>
+      <td>0,000</td>
+    </tr>
+    <tr>
+      <td>N200</td>
+      <td>MLP</td>
+      <td>Réel + SMOTE (r = 4)</td>
+      <td>0,835 [0,831 ; 0,838]</td>
+      <td>0,780 [0,775 ; 0,786]</td>
+      <td>0,001</td>
+    </tr>
+  </tbody>
+</table>
+<p class="cap">Tableau 3 — Résultats des baselines (<code>results/utility/baselines/summary.csv</code>).</p>
+
+<h2>4. Constat : la classe Bot</h2>
+<div class="box warn">Rappel test = 0 pour tous les modèles. Les flux Bot du test (après 11 h 20) ont une charge utile avant
+médiane de 0 octet et leur plus proche
+voisin dans le train est BENIGN dans 100 % des cas (contre 50 % en validation) — glissement temporel et artefact
+d'étiquetage connu de CIC-IDS2017. La partition figée n'a pas été modifiée ; le F1 macro de toutes les méthodes est
+plafonné d'environ 1/11. Diagnostic : <code>results/diagnostics/bot_shift.md</code>.</div>
+
+<h2>5. Générateurs WGAN-GP (Jour 2, en cours)</h2>
+<p>WGAN-GP conditionnel MLP (G et critique 3 × 256, embedding de classe 16, GP λ = 10, n_critic = 5, Adam(0,5 ; 0,9),
+20 000 itérations), checkpoints atomiques et reprise automatique. (B) ajoute une pénalité de plausibilité différentiable
+(inverse torch du prétraitement, résidus ReLU normalisés). Post-traitement identique pour toutes les variantes.
+Sélection du checkpoint sur la <b>validation</b> uniquement (rang moyen de F1 val et de la fidélité val).</p>
+<h3>Version 1 : diagnostic</h3>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Run</th>
+      <th>λ_plaus</th>
+      <th>Itération retenue</th>
+      <th>F1 val</th>
+      <th>KS val (rares)</th>
+      <th>W1 val (rares)</th>
+      <th>Lignes violant ≥ 1 contrainte non entière (avant → après post-trait.)</th>
+      <th>Durée (min)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A_N50</td>
+      <td>0</td>
+      <td>1000</td>
+      <td>0,866</td>
+      <td>0,633</td>
+      <td>—</td>
+      <td>100,0 % → 100,0 %</td>
+      <td>29</td>
+    </tr>
+    <tr>
+      <td>B_N50_l0.1</td>
+      <td>0,1</td>
+      <td>13000</td>
+      <td>0,856</td>
+      <td>0,655</td>
+      <td>—</td>
+      <td>100,0 % → 100,0 %</td>
+      <td>33</td>
+    </tr>
+  </tbody>
+</table>
+<img src="fig_gan_v1.png" alt="Courbes de validation v1">
+<p class="cap">Figure 2 — Critères de sélection v1 par instantané (<code>results/gan/archive_v1/</code>).</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Type de contrainte</th>
+      <th>Avant post-traitement</th>
+      <th>Après post-traitement</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ordre (Min ≤ Mean ≤ Max…)</td>
+      <td>93,3 %</td>
+      <td>88,2 %</td>
+    </tr>
+    <tr>
+      <td>égalités (totaux, débits)</td>
+      <td>100,0 %</td>
+      <td>100,0 %</td>
+    </tr>
+    <tr>
+      <td>Protocol ∈ {0, 6, 17}</td>
+      <td>100,0 %</td>
+      <td>89,8 %</td>
+    </tr>
+    <tr>
+      <td>non-négativité</td>
+      <td>96,3 %</td>
+      <td>0,0 %</td>
+    </tr>
+  </tbody>
+</table>
+<p class="cap">Tableau 4 — A_N50 v1 : part des lignes synthétiques violant au moins une contrainte de chaque type.</p>
+<ul>
+<li><b>Divergence NaN de B</b> (itération 15 000) : division par <code>Flow Duration</code> évaluée hors condition ;
+le vérificateur comptait de plus les NaN comme respectés (corrigé, test ajouté).</li>
+<li><b>Variables gonflées en zéro</b> mal reproduites par un générateur continu :</li>
+</ul>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Variable</th>
+      <th>Part de zéros exacts (train N=50)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Active Std</td>
+      <td>92,0 %</td>
+    </tr>
+    <tr>
+      <td>Idle Std</td>
+      <td>90,4 %</td>
+    </tr>
+    <tr>
+      <td>Active Mean</td>
+      <td>71,4 %</td>
+    </tr>
+    <tr>
+      <td>Idle Mean</td>
+      <td>71,0 %</td>
+    </tr>
+    <tr>
+      <td>Bwd Packet Length Std</td>
+      <td>58,6 %</td>
+    </tr>
+    <tr>
+      <td>Bwd IAT Std</td>
+      <td>58,2 %</td>
+    </tr>
+    <tr>
+      <td>Fwd Packet Length Std</td>
+      <td>54,0 %</td>
+    </tr>
+    <tr>
+      <td>Fwd IAT Std</td>
+      <td>47,9 %</td>
+    </tr>
+  </tbody>
+</table>
+<ul><li><b>Sous-entraînement</b> (distance de Wasserstein estimée encore décroissante) et <b>sélection bruitée</b>
+(9 lignes de validation par classe rare : F1 val ne prend que quelques valeurs).</li></ul>
+<h3>Version 2 : corrections validées par le groupe</h3>
+<ul>
+<li>(a) pénalité sans NaN (valeurs sûres hors condition, z écrêté), écrêtage des gradients, garde anti-NaN ;</li>
+<li>(b) post-traitement « zéro exact » pour 17 variables décimales (seuil = moitié du plus petit positif réel) ;</li>
+<li>(c) taux d'apprentissage 2·10⁻⁴ ; (d) fidélité val = (KS + W1) / 2.</li>
+</ul>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Run</th>
+      <th>λ_plaus</th>
+      <th>Itération retenue</th>
+      <th>F1 val</th>
+      <th>KS val (rares)</th>
+      <th>W1 val (rares)</th>
+      <th>Lignes violant ≥ 1 contrainte non entière (avant → après post-trait.)</th>
+      <th>Durée (min)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A_N50</td>
+      <td>0</td>
+      <td>14000</td>
+      <td>0,867</td>
+      <td>0,587</td>
+      <td>0,722</td>
+      <td>100,0 % → 100,0 %</td>
+      <td>21</td>
+    </tr>
+    <tr>
+      <td>B_N50_l1</td>
+      <td>1</td>
+      <td>16000</td>
+      <td>0,867</td>
+      <td>0,562</td>
+      <td>0,660</td>
+      <td>100,0 % → 100,0 %</td>
+      <td>28</td>
+    </tr>
+  </tbody>
+</table>
+<p class="cap">Tableau 5 — Runs v2 terminés au moment de la génération du rapport (régime N = 50 ; λ_plaus choisi ensuite
+par une règle fixée avant les résultats, <code>configs/gan/sweep_B.yaml</code>).</p>
+
+<h2>6. Infrastructure</h2>
+<ul>
+<li>GPU local RTX A2000 8 Go (torch 2.11 CUDA 12.8) : ≈ 30 min par run, deux runs en parallèle.</li>
+<li>Kaggle : dataset et kernel GPU <b>privés</b> opérationnels (<code>scripts/kaggle_run.sh</code>) ; la partition de test
+n'est pas envoyée. Le kernel est resté en file d'attente GPU ; à défaut, les runs N = 200 seront faits en local.</li>
+<li>Dépôt git à commits atomiques, 6 fichiers de tests pytest
+(encodage 8×8, contraintes, pénalité, partitions, normalisation, métriques, post-traitement).</li>
+</ul>
+
+<h2>7. Prochaines étapes</h2>
+<ul>
+<li>Fin Jour 2 : runs B (λ = 0,1 / 1 / 10) et choix de λ ; régime N = 200 ; figures de contrôle (histogrammes, corrélations,
+matrices 8×8).</li>
+<li>Jour 3 : variante (C) (échantillonnage équilibré + tête auxiliaire AC-GAN, ablatée), ablation convolutive 8×8,
+grille d'utilité {réel, SMOTE, A, B, C} × r ∈ {1, 4} × 3 graines, fidélité, mémorisation (DCR, quasi-doublons).</li>
+<li>Jour 4 : article, figures finales, analyse des échecs, reproduction complète en environnement propre.</li>
+</ul>
+<h2>8. Risques et limites identifiés</h2>
+<ul>
+<li>Un générateur continu reproduit mal les contraintes d'égalité exactes (totaux, débits) : 100 % de violations en v1.</li>
+<li>Validation très petite en N = 50 : sélection de checkpoint bruitée.</li>
+<li>Classe Bot inatteignable sur le test ; une seule graine par générateur (budget).</li>
+</ul>
+<p class="small">Déclaration : le code a été développé avec l'assistance de Claude Code (Anthropic). Aucun code tiers repris.</p>
+</body></html>

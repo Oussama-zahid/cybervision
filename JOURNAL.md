@@ -18,7 +18,8 @@
 - Prétraitement ajusté sur le train réduit N = 50 seulement : 53 variables (8 constantes et 16 redondantes retirées,
   variables des contraintes exemptées de l'élagage), log1p sur 43, standardisation, inverse testée ; encodage 8×8
   (53 cases + 11 de padding, masque).
-- Contraintes (`results/constraints_catalog.csv`) : 122 candidates, 119 conservées. Rejetées car violées par le réel :
+- Contraintes (`results/constraints_catalog.csv`) : 125 candidates, 122 conservées (corrigé le 2026-12-10 :
+  « 122 / 119 » écrit initialement était une erreur d'addition ; le CSV n'a pas changé). Rejetées car violées par le réel :
   `Flow IAT Max ≤ Flow Duration`, `Fwd/Bwd IAT Total ≤ Flow Duration` (artefacts CICFlowMeter).
 - Tests pytest : 31 tests (aller-retour 8×8, inverse, ajustement train seul, vérificateur, non-chevauchement, SHA256,
   ordre temporel, métriques vs scikit-learn).
