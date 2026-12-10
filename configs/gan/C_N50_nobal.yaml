@@ -1,0 +1,6 @@
+base: C_N50.yaml
+name: C_N50_nobal
+variant: C
+# ablation : C sans tirage équilibré (tête auxiliaire seule)
+train:
+  sampler: empirical

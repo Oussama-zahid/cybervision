@@ -1,0 +1,12 @@
+base: base.yaml
+name: C_N50
+variant: C
+regime: reduced_N50
+# C = B(lambda retenu sur la validation, configs/gan/sweep_B.yaml -> results/gan/lambda_choice.json)
+#     + tirage équilibré des classes + tête auxiliaire AC-GAN (poids fixé a priori : 1.0)
+plaus:
+  lambda: 10.0
+train:
+  sampler: balanced
+aux:
+  weight: 1.0

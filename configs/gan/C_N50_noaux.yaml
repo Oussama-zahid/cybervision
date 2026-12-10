@@ -1,0 +1,6 @@
+base: C_N50.yaml
+name: C_N50_noaux
+variant: C
+# ablation : C sans tête auxiliaire (tirage équilibré seul)
+aux:
+  weight: 0.0
