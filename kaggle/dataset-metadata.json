@@ -1,0 +1,6 @@
+{
+  "title": "cybervision-gen-bundle",
+  "id": "oussamazahid8/cybervision-gen-bundle",
+  "licenses": [{"name": "other"}],
+  "description": "PRIVATE. Code + donnees traitees (CIC-IDS2017, sans IP/ports/Timestamp, sans partition de test) pour l'entrainement WGAN-GP du projet CyberVision Gen."
+}

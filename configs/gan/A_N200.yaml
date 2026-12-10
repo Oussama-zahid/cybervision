@@ -1,0 +1,4 @@
+base: base.yaml
+name: A_N200
+variant: A
+regime: reduced_N200

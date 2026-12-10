@@ -1,0 +1,6 @@
+# Choix de lambda_plaus (variante B) — règle fixée AVANT les résultats (2026-12-10) :
+# pour chaque régime, parmi les runs B (checkpoint déjà retenu sur la validation), on garde le lambda
+# de meilleur rang moyen (Borda) sur : F1 macro val (desc), KS val classes rares (asc),
+# taux de lignes violant >= 1 contrainte non entière AVANT post-traitement (asc). Égalité -> F1 val.
+lambdas: [0.1, 1, 10]
+regimes: [reduced_N50, reduced_N200]

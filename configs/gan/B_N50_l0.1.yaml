@@ -1,0 +1,6 @@
+base: base.yaml
+name: B_N50_l0.1
+variant: B
+regime: reduced_N50
+plaus:
+  lambda: 0.1

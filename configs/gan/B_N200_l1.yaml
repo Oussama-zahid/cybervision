@@ -1,0 +1,6 @@
+base: base.yaml
+name: B_N200_l1
+variant: B
+regime: reduced_N200
+plaus:
+  lambda: 1

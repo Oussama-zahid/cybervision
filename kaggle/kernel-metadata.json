@@ -1,0 +1,14 @@
+{
+  "id": "oussamazahid8/cybervision-gen-train",
+  "title": "cybervision-gen-train",
+  "code_file": "kaggle_entry.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["oussamazahid8/cybervision-gen-bundle"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
