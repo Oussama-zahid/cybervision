@@ -1,0 +1,98 @@
+{
+  "description": "raw_id = index de ligne après concaténation des CSV triés par nom (lignes vides retirées) ; voir src/data/ingest.py",
+  "files": {
+    "train_ids.npy": {
+      "n": 175577,
+      "sha256": "16e57e2692a9d2684b9b02cc5aafb2be92cca0a5046281935c7c0669482b6e40"
+    },
+    "val_ids.npy": {
+      "n": 32015,
+      "sha256": "455040db8a53c9801e43136c8329c1fe9c37e67ce120c9899b85820189fd3bc7"
+    },
+    "test_ids.npy": {
+      "n": 87850,
+      "sha256": "64dddf76da8039401acc353a07ac519f7bc8e661c3fab9e4f01ecac1a6275960"
+    },
+    "reduced_N200_train_ids.npy": {
+      "n": 156436,
+      "sha256": "0878233015935186cb3d4412dff3f11698f8135816dfee6dbc53e08605cf72d6"
+    },
+    "reduced_N200_val_ids.npy": {
+      "n": 27579,
+      "sha256": "028b7fbc3adfb1fc8efa5eba7999c814853b9c500789fc73a79ed916dac7d4df"
+    },
+    "reduced_N50_train_ids.npy": {
+      "n": 155236,
+      "sha256": "7fa7411c2184b60226468412fd6485c13fd76aaa1733360a30f513f9c40ada86"
+    },
+    "reduced_N50_val_ids.npy": {
+      "n": 27363,
+      "sha256": "1f33aaa1ec20cfbb5e5933d9edfa86224595c3943f991cc33899579eed4b37de"
+    }
+  },
+  "reduced_N200": {
+    "train_per_rare_class": 200,
+    "val_per_rare_class": 36
+  },
+  "reduced_N50": {
+    "train_per_rare_class": 50,
+    "val_per_rare_class": 9
+  },
+  "counts": {
+    "BENIGN": {
+      "train": 118962,
+      "val": 21143,
+      "test": 59895
+    },
+    "Bot": {
+      "train": 849,
+      "val": 142,
+      "test": 422
+    },
+    "DDoS": {
+      "train": 17743,
+      "val": 3037,
+      "test": 9220
+    },
+    "DoS GoldenEye": {
+      "train": 6161,
+      "val": 1330,
+      "test": 2790
+    },
+    "DoS Hulk": {
+      "train": 18131,
+      "val": 3111,
+      "test": 8758
+    },
+    "DoS Slowhttptest": {
+      "train": 3133,
+      "val": 843,
+      "test": 1252
+    },
+    "DoS slowloris": {
+      "train": 3186,
+      "val": 650,
+      "test": 1547
+    },
+    "FTP-Patator": {
+      "train": 3541,
+      "val": 645,
+      "test": 1741
+    },
+    "PortScan": {
+      "train": 672,
+      "val": 537,
+      "test": 641
+    },
+    "SSH-Patator": {
+      "train": 1922,
+      "val": 351,
+      "test": 944
+    },
+    "Web Attack": {
+      "train": 1277,
+      "val": 226,
+      "test": 640
+    }
+  }
+}

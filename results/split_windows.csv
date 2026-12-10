@@ -1,0 +1,55 @@
+file,Label,part,n,t_min,t_max
+Friday-WorkingHours-Afternoon-DDos,BENIGN,test,2687,2017-07-07 16:15:00,2017-07-07 17:02:00
+Friday-WorkingHours-Afternoon-DDos,BENIGN,train,5390,2017-07-07 15:30:00,2017-07-07 16:11:00
+Friday-WorkingHours-Afternoon-DDos,BENIGN,val,901,2017-07-07 16:12:00,2017-07-07 16:14:00
+Friday-WorkingHours-Afternoon-DDos,DDoS,test,9220,2017-07-07 16:10:00,2017-07-07 16:16:00
+Friday-WorkingHours-Afternoon-DDos,DDoS,train,17743,2017-07-07 15:56:00,2017-07-07 16:07:00
+Friday-WorkingHours-Afternoon-DDos,DDoS,val,3037,2017-07-07 16:08:00,2017-07-07 16:09:00
+Friday-WorkingHours-Afternoon-PortScan,BENIGN,test,3318,2017-07-07 14:54:00,2017-07-07 15:29:00
+Friday-WorkingHours-Afternoon-PortScan,BENIGN,train,6445,2017-07-07 13:00:00,2017-07-07 14:36:00
+Friday-WorkingHours-Afternoon-PortScan,BENIGN,val,1187,2017-07-07 14:37:00,2017-07-07 14:53:00
+Friday-WorkingHours-Afternoon-PortScan,PortScan,test,641,2017-07-07 14:55:00,2017-07-07 15:23:00
+Friday-WorkingHours-Afternoon-PortScan,PortScan,train,672,2017-07-07 13:05:00,2017-07-07 14:53:00
+Friday-WorkingHours-Afternoon-PortScan,PortScan,val,537,2017-07-07 14:54:00,2017-07-07 14:54:00
+Friday-WorkingHours-Morning,BENIGN,test,4984,2017-07-07 11:12:00,2017-07-07 12:59:00
+Friday-WorkingHours-Morning,BENIGN,train,9890,2017-07-07 09:00:00,2017-07-07 10:46:00
+Friday-WorkingHours-Morning,BENIGN,val,1722,2017-07-07 10:47:00,2017-07-07 11:11:00
+Friday-WorkingHours-Morning,Bot,test,422,2017-07-07 11:20:00,2017-07-07 12:59:00
+Friday-WorkingHours-Morning,Bot,train,849,2017-07-07 09:34:00,2017-07-07 10:50:00
+Friday-WorkingHours-Morning,Bot,val,142,2017-07-07 10:51:00,2017-07-07 11:18:00
+Monday-WorkingHours,BENIGN,test,14549,2017-07-03 14:03:01,2017-07-03 17:01:34
+Monday-WorkingHours,BENIGN,train,28811,2017-07-03 08:56:37,2017-07-03 13:07:56
+Monday-WorkingHours,BENIGN,val,5044,2017-07-03 13:08:00,2017-07-03 14:02:59
+Thursday-WorkingHours-Afternoon-Infilteration,BENIGN,test,5984,2017-07-06 15:43:00,2017-07-06 17:04:00
+Thursday-WorkingHours-Afternoon-Infilteration,BENIGN,train,11945,2017-07-06 13:00:00,2017-07-06 15:22:00
+Thursday-WorkingHours-Afternoon-Infilteration,BENIGN,val,2183,2017-07-06 15:23:00,2017-07-06 15:42:00
+Thursday-WorkingHours-Morning-WebAttacks,BENIGN,test,4435,2017-07-06 11:23:00,2017-07-06 12:59:00
+Thursday-WorkingHours-Morning-WebAttacks,BENIGN,train,8783,2017-07-06 09:00:00,2017-07-06 10:52:00
+Thursday-WorkingHours-Morning-WebAttacks,BENIGN,val,1633,2017-07-06 10:53:00,2017-07-06 11:22:00
+Thursday-WorkingHours-Morning-WebAttacks,Web Attack,test,640,2017-07-06 10:17:00,2017-07-06 10:42:00
+Thursday-WorkingHours-Morning-WebAttacks,Web Attack,train,1277,2017-07-06 09:15:00,2017-07-06 09:54:00
+Thursday-WorkingHours-Morning-WebAttacks,Web Attack,val,226,2017-07-06 09:55:00,2017-07-06 10:16:00
+Tuesday-WorkingHours,BENIGN,test,11992,2017-07-04 14:38:00,2017-07-04 17:00:00
+Tuesday-WorkingHours,BENIGN,train,23873,2017-07-04 08:54:00,2017-07-04 13:57:00
+Tuesday-WorkingHours,BENIGN,val,4223,2017-07-04 13:58:00,2017-07-04 14:37:00
+Tuesday-WorkingHours,FTP-Patator,test,1741,2017-07-04 10:02:00,2017-07-04 10:30:00
+Tuesday-WorkingHours,FTP-Patator,train,3541,2017-07-04 09:17:00,2017-07-04 09:54:00
+Tuesday-WorkingHours,FTP-Patator,val,645,2017-07-04 09:55:00,2017-07-04 10:01:00
+Tuesday-WorkingHours,SSH-Patator,test,944,2017-07-04 14:52:00,2017-07-04 15:11:00
+Tuesday-WorkingHours,SSH-Patator,train,1922,2017-07-04 14:09:00,2017-07-04 14:44:00
+Tuesday-WorkingHours,SSH-Patator,val,351,2017-07-04 14:45:00,2017-07-04 14:51:00
+Wednesday-workingHours,BENIGN,test,11946,2017-07-05 14:36:00,2017-07-05 17:08:00
+Wednesday-workingHours,BENIGN,train,23825,2017-07-05 08:42:00,2017-07-05 13:54:00
+Wednesday-workingHours,BENIGN,val,4250,2017-07-05 13:55:00,2017-07-05 14:35:00
+Wednesday-workingHours,DoS GoldenEye,test,2790,2017-07-05 11:18:00,2017-07-05 11:19:00
+Wednesday-workingHours,DoS GoldenEye,train,6161,2017-07-05 11:10:00,2017-07-05 11:14:00
+Wednesday-workingHours,DoS GoldenEye,val,1330,2017-07-05 11:17:00,2017-07-05 11:17:00
+Wednesday-workingHours,DoS Hulk,test,8758,2017-07-05 10:55:00,2017-07-05 11:07:00
+Wednesday-workingHours,DoS Hulk,train,18131,2017-07-05 10:43:00,2017-07-05 10:52:00
+Wednesday-workingHours,DoS Hulk,val,3111,2017-07-05 10:53:00,2017-07-05 10:54:00
+Wednesday-workingHours,DoS Slowhttptest,test,1252,2017-07-05 10:27:00,2017-07-05 10:37:00
+Wednesday-workingHours,DoS Slowhttptest,train,3133,2017-07-05 10:15:00,2017-07-05 10:25:00
+Wednesday-workingHours,DoS Slowhttptest,val,843,2017-07-05 10:26:00,2017-07-05 10:26:00
+Wednesday-workingHours,DoS slowloris,test,1547,2017-07-05 10:04:00,2017-07-05 14:24:00
+Wednesday-workingHours,DoS slowloris,train,3186,2017-07-05 09:01:00,2017-07-05 10:00:00
+Wednesday-workingHours,DoS slowloris,val,650,2017-07-05 10:01:00,2017-07-05 10:03:00
