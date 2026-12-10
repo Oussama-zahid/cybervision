@@ -1,0 +1,12 @@
+# Grille d'utilité principale (Jour 3) — protocole IDENTIQUE aux baselines (configs/baselines.yaml).
+base: baselines.yaml
+seeds: [0, 1, 2]
+regimes: [reduced_N50, reduced_N200]
+ratios: [1, 4]
+augmenters: [none, smote, A, B, C]
+models: [lgbm, mlp]
+# Run générateur par variante ; B = auto -> lambda retenu sur la validation (results/gan/lambda_choice.json)
+generators:
+  reduced_N50: {A: A_N50, B: auto, C: C_N50}
+  reduced_N200: {A: A_N200, B: auto, C: C_N200}
+reuse: results/utility/baselines/runs.csv   # réel seul / SMOTE : exécutions déjà faites, déterministes
