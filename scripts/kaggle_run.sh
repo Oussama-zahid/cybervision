@@ -15,6 +15,11 @@ DATASET="$("$PY" -c "import json;print(json.load(open('kaggle/dataset-metadata.j
 KERNEL="$("$PY" -c "import json;print(json.load(open('kaggle/kernel-metadata.json'))['id'])")"
 BUILD="$ROOT/kaggle/build"
 
+code_version() {  # empreinte du code embarqué (commit + état des fichiers suivis)
+  [ -z "$(git status --porcelain -- src scripts configs)" ] || { echo "ERREUR : modifications non commitées dans src/scripts/configs" >&2; exit 1; }
+  git rev-parse --short HEAD
+}
+
 build_bundle() {
   rm -rf "$BUILD/dataset"; mkdir -p "$BUILD/dataset/data/processed" "$BUILD/dataset/data/splits"
   cp -r src scripts configs "$BUILD/dataset/"
@@ -22,6 +27,7 @@ build_bundle() {
   cp data/processed/{train.parquet,val.parquet,features.json,transformer.json,constraints_kept.json,postprocess.json} "$BUILD/dataset/data/processed/"
   cp data/splits/*.npy data/splits/manifest.json "$BUILD/dataset/data/splits/"
   cp kaggle/dataset-metadata.json "$BUILD/dataset/"
+  code_version > "$BUILD/dataset/CODE_VERSION"
   [ ! -e "$BUILD/dataset/data/processed/test.parquet" ] || { echo "ERREUR : test dans le bundle"; exit 1; }
 }
 
@@ -34,7 +40,8 @@ upload() {
   fi
   for _ in $(seq 1 60); do
     s="$("$KAGGLE" datasets status "$DATASET" 2>/dev/null || true)"; echo "dataset: $s"
-    [[ "$s" == *ready* ]] && return 0; sleep 10
+    [[ "$s" == *ready* ]] && { echo "attente de propagation de la version (120 s)"; sleep 120; return 0; }
+    sleep 10
   done
   echo "dataset pas prêt"; exit 1
 }
@@ -44,8 +51,8 @@ push() {
   rm -rf "$BUILD/kernel"; mkdir -p "$BUILD/kernel"
   cp kaggle/kernel-metadata.json "$BUILD/kernel/"
   jobs="$(printf '"%s", ' "$@")"
-  sed "s|^JOBS = \[\].*|JOBS = [${jobs%, }]|" kaggle/kaggle_entry.py > "$BUILD/kernel/kaggle_entry.py"
-  grep -n "^JOBS" "$BUILD/kernel/kaggle_entry.py"
+  sed -e "s|^JOBS = \[\].*|JOBS = [${jobs%, }]|" -e "s|^EXPECTED_CODE = \"\".*|EXPECTED_CODE = \"$(code_version)\"|"     kaggle/kaggle_entry.py > "$BUILD/kernel/kaggle_entry.py"
+  grep -n -E "^(JOBS|EXPECTED_CODE)" "$BUILD/kernel/kaggle_entry.py"
   "$PY" -c "import json,sys;m=json.load(open(sys.argv[1]));assert m['is_private'] and m['enable_gpu']" "$BUILD/kernel/kernel-metadata.json"
   "$KAGGLE" kernels push -p "$BUILD/kernel"
 }

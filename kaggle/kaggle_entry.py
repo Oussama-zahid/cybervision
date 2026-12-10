@@ -14,11 +14,16 @@ import tarfile
 import time
 
 JOBS = []  # remplacé au push
+EXPECTED_CODE = ""  # empreinte git du bundle attendu, remplacée au push
 
 src = next(os.path.dirname(os.path.dirname(p)) for p in glob.glob("/kaggle/input/**/src/utils.py", recursive=True))
 work = "/kaggle/working/cv"
 shutil.copytree(src, work, dirs_exist_ok=True)
 os.chdir(work)
+code = open("CODE_VERSION").read().strip() if os.path.exists("CODE_VERSION") else "absent"
+print(f"bundle CODE_VERSION={code} attendu={EXPECTED_CODE}", flush=True)
+if code != EXPECTED_CODE:  # le kernel peut monter une version antérieure du dataset
+    raise SystemExit(f"Version de code inattendue : {code} != {EXPECTED_CODE}")
 subprocess.run([sys.executable, "-c", "import torch;print(torch.__version__, torch.cuda.is_available(), "
                 "torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"], check=False)
 t0 = time.time()
