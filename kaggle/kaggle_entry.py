@@ -20,7 +20,7 @@ src = next(os.path.dirname(os.path.dirname(p)) for p in glob.glob("/kaggle/input
 work = "/kaggle/working/cv"
 shutil.copytree(src, work, dirs_exist_ok=True)
 os.chdir(work)
-code = open("CODE_VERSION").read().strip() if os.path.exists("CODE_VERSION") else "absent"
+code = open("src/CODE_VERSION.txt").read().strip() if os.path.exists("src/CODE_VERSION.txt") else "absent"
 print(f"bundle CODE_VERSION={code} attendu={EXPECTED_CODE}", flush=True)
 if code != EXPECTED_CODE:  # le kernel peut monter une version antérieure du dataset
     raise SystemExit(f"Version de code inattendue : {code} != {EXPECTED_CODE}")

@@ -27,7 +27,7 @@ build_bundle() {
   cp data/processed/{train.parquet,val.parquet,features.json,transformer.json,constraints_kept.json,postprocess.json} "$BUILD/dataset/data/processed/"
   cp data/splits/*.npy data/splits/manifest.json "$BUILD/dataset/data/splits/"
   cp kaggle/dataset-metadata.json "$BUILD/dataset/"
-  code_version > "$BUILD/dataset/CODE_VERSION"
+  code_version > "$BUILD/dataset/src/CODE_VERSION.txt"
   [ ! -e "$BUILD/dataset/data/processed/test.parquet" ] || { echo "ERREUR : test dans le bundle"; exit 1; }
 }
 
