@@ -1,0 +1,40 @@
+# Baselines d'utilité (réel seul, réel + SMOTE). Hyperparamètres FIXÉS a priori (aucun réglage sur le test).
+seeds: [0, 1, 2]
+regimes: [reduced_N200, reduced_N50]      # train = data/splits/<regime>_train_ids.npy
+ratios: [1, 4]                            # synthétique / réel, pour chaque classe rare
+augmenters: [none, smote]
+models: [rf, lgbm, mlp]
+
+smote:
+  k_neighbors: 5
+
+classifiers:
+  rf:
+    n_estimators: 300
+    max_features: sqrt
+    n_jobs: -1
+  lgbm:
+    n_estimators: 300
+    learning_rate: 0.1
+    num_leaves: 63
+    min_child_samples: 10
+    # Régularisation nécessaire à la CONVERGENCE (diagnostic sur le train : exactitude train 0,825 sans,
+    # 0,9999 avec — divergence multiclasse due aux classes à 50 exemples). Non réglé sur le test.
+    min_sum_hessian_in_leaf: 1.0e-2
+    reg_lambda: 1.0
+    n_jobs: -1
+    verbose: -1
+  mlp:
+    hidden_layer_sizes: [256, 128]
+    alpha: 1.0e-4
+    batch_size: 512
+    learning_rate_init: 1.0e-3
+    max_iter: 100
+    early_stopping: true
+    validation_fraction: 0.1
+    n_iter_no_change: 10
+
+bootstrap:
+  n: 1000
+  alpha: 0.05
+  seed: 12345
