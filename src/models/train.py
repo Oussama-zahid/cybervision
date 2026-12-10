@@ -92,6 +92,7 @@ def train_gan(cfg: dict[str, Any], Z: np.ndarray, y: np.ndarray, n_classes: int,
                 loss_D = loss_D + w_aux * aux_D
             oD.zero_grad(set_to_none=True)
             loss_D.backward()
+            torch.nn.utils.clip_grad_norm_(D.parameters(), tr["grad_clip"])
             oD.step()
 
         _, yg = sampler.sample(B)
@@ -100,8 +101,11 @@ def train_gan(cfg: dict[str, Any], Z: np.ndarray, y: np.ndarray, n_classes: int,
         plaus = penalty(fake) if (penalty is not None) else torch.zeros((), device=dev)
         aux_G = F.cross_entropy(D.classify(fake), yg) if w_aux > 0 else torch.zeros((), device=dev)
         total_G = loss_G + lam_p * plaus + w_aux * aux_G
+        if not (torch.isfinite(total_G) and torch.isfinite(loss_D)):
+            raise FloatingPointError(f"perte non finie à l'itération {it} (G={float(total_G)}, D={float(loss_D)})")
         oG.zero_grad(set_to_none=True)
         total_G.backward()
+        torch.nn.utils.clip_grad_norm_(G.parameters(), tr["grad_clip"])
         oG.step()
 
         for k, v in [("loss_D", loss_D), ("loss_G", loss_G), ("w_est", d_real.mean() - d_fake.mean()),

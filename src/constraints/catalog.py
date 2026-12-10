@@ -102,18 +102,24 @@ def build_catalog(spec: dict[str, Any], features: list[str]) -> list[Constraint]
                 return gap
             ok = when(c, o)
             return o.where(ok, gap, 0.0 * gap)
-        cat.append(Constraint(e["name"], "equality", names, fn, params={"lhs": lhs, "rhs": rhs}))
+        cat.append(Constraint(e["name"], "equality", names, fn, params={"lhs": lhs, "rhs": rhs, "when": when}))
     return cat
 
 
 def violation_matrix(cat: list[Constraint], df: pd.DataFrame) -> pd.DataFrame:
-    """Booléens (n, n_contraintes) : True = contrainte violée. Les NaN/inf (divisions) comptent comme respect."""
+    """Booléens (n, n_contraintes) : True = contrainte violée.
+
+    Une valeur d'entrée non finie (NaN/inf, p. ex. générateur divergent) viole toute contrainte qui l'implique.
+    Un résidu non fini issu d'entrées finies (division par 0 hors condition ``when``) compte comme respect.
+    """
     cols = {f: df[f].to_numpy(dtype=np.float64) for f in set().union(*(c.features for c in cat))}
+    finite = {f: np.isfinite(v) for f, v in cols.items()}
     out = {}
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         for c in cat:
             r = np.asarray(c.residual(cols), dtype=np.float64)
-            out[c.name] = np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0) > 0
+            bad_input = ~np.logical_and.reduce([finite[f] for f in c.features])
+            out[c.name] = (np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0) > 0) | bad_input
     return pd.DataFrame(out, index=df.index)
 
 

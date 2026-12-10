@@ -59,7 +59,7 @@ def main() -> None:
     if cfg["plaus"]["lambda"] > 0:
         fit = load_split("train", dcfg["fit_set"]).raw
         raw_std = {f: float(fit[f].std()) for f in tf.features}
-        penalty = PlausibilityPenalty(cat, tf, raw_std)
+        penalty = PlausibilityPenalty(cat, tf, raw_std, fit[tf.features])
 
     info = {}
     if not args.skip_train:
@@ -75,7 +75,7 @@ def main() -> None:
         r = evaluate_snapshot(fn, train, val, tf, spec, cat, rare, k, cfg["select"]["ratio"], cfg["select"]["seed"])
         r["iter"] = int(snap.stem.split("_")[1])
         rows.append(r)
-        print(f"  it {r['iter']}: F1val={r['val_f1_macro']:.4f} KSval={r['val_ks_rare']:.4f} "
+        print(f"  it {r['iter']}: F1val={r['val_f1_macro']:.4f} KS={r['val_ks_rare']:.4f} W1={r['val_w1_rare']:.4f} "
               f"viol {r['viol_before']:.3f}->{r['viol_after']:.3f}", flush=True)
     sel = pd.DataFrame(rows).sort_values("iter").reset_index(drop=True)
     sel.to_csv(res_dir / "selection.csv", index=False)
@@ -92,7 +92,7 @@ def main() -> None:
                 "real_train_reference": violation_summary(cat, train.raw[tf.features])},
                res_dir / "violations.json")
     write_json({"name": cfg["name"], "variant": cfg["variant"], "regime": cfg["regime"],
-                "selected_iter": best_it, "selection_rule": "Borda(F1 val desc, KS val asc)",
+                "selected_iter": best_it, "selection_rule": "Borda(F1 val desc, (KS+W1)/2 val asc)",
                 **{c: float(best[c]) for c in sel.columns if c != "iter"}, "train_info": info, "config": cfg},
                res_dir / "selected.json")
     if (run_dir / "log.csv").exists():

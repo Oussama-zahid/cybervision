@@ -22,14 +22,14 @@ def _setup(n: int = 300, seed: int = 0):
     df = (base * noise.abs()).round(0)
     tf = FeatureTransformer(FEATS).fit(df, heavy_tail_ratio=10.0)
     cat = build_catalog(SPEC, FEATS)
-    pen = PlausibilityPenalty(cat, tf, {f: float(df[f].std()) for f in FEATS})
+    pen = PlausibilityPenalty(cat, tf, {f: float(df[f].std()) for f in FEATS}, df)
     return df, tf, cat, pen
 
 
 def test_torch_inverse_matches_numpy() -> None:
     df, tf, _, _ = _setup()
     Z = tf.transform(df)
-    x = TorchInverse(tf)(torch.tensor(Z, dtype=torch.float32)).double().numpy()
+    x = TorchInverse(tf, z_margin=1e9)(torch.tensor(Z, dtype=torch.float32)).double().numpy()
     assert np.allclose(x, tf.inverse_transform(Z), rtol=1e-4, atol=1e-2)
 
 
@@ -73,3 +73,22 @@ def test_penalty_zero_on_valid_and_positive_gradient_on_violation() -> None:
     p = pen(zb)
     p.backward()
     assert float(p) > 0 and float(zb.grad.abs().sum()) > 0
+
+
+def test_no_nan_gradient_on_degenerate_rows() -> None:
+    """Lignes hors condition (durée 0, 1 paquet) et valeurs extrêmes : gradient fini partout."""
+    _, tf, _, pen = _setup()
+    bad = pd.DataFrame([dict(VALID, **{"Flow Duration": 0.0, "Total Fwd Packets": 1.0, "Total Backward Packets": 0.0})])
+    z = torch.tensor(tf.transform(bad), dtype=torch.float32)
+    z = torch.cat([z, torch.full_like(z, 50.0), torch.full_like(z, -50.0)]).requires_grad_(True)
+    p = pen(z)
+    p.backward()
+    assert torch.isfinite(p) and torch.isfinite(z.grad).all()
+
+
+def test_nonfinite_synthetic_counts_as_violation() -> None:
+    cat = build_catalog(SPEC, FEATS)
+    from src.constraints.catalog import violation_matrix
+    row = dict(VALID, **{"Fwd IAT Mean": float("nan")})
+    V = violation_matrix(cat, pd.DataFrame([row]))
+    assert V.iloc[0]["Fwd IAT Min <= Fwd IAT Mean"] and V.iloc[0]["fwd_iat_mean"]

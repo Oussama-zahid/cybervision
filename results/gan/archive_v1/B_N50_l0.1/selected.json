@@ -1,0 +1,64 @@
+{
+  "name": "B_N50_l0.1",
+  "variant": "B",
+  "regime": "reduced_N50",
+  "selected_iter": 13000,
+  "selection_rule": "Borda(F1 val desc, KS val asc)",
+  "val_f1_macro": 0.8562230499760204,
+  "val_recall_rare": 0.75,
+  "val_ks_rare": 0.6546580188679245,
+  "viol_before": 1.0,
+  "viol_after": 1.0,
+  "train_info": {
+    "seconds": 2004.514788389206,
+    "iters": 20000,
+    "device": "cuda"
+  },
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0001,
+      "lr_d": 0.0001,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "empirical",
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 0.1
+    },
+    "aux": {
+      "weight": 0.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "B_N50_l0.1",
+    "variant": "B",
+    "regime": "reduced_N50"
+  }
+}

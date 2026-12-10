@@ -38,3 +38,10 @@ def class_mean_ks(Zs: np.ndarray, ys: np.ndarray, Zr: np.ndarray, yr: np.ndarray
     vals = [ks_per_feature(Zs[ys == c], Zr[yr == c]).mean() for c in classes
             if (ys == c).any() and (yr == c).any()]
     return float(np.mean(vals))
+
+
+def class_mean_w1(Zs: np.ndarray, ys: np.ndarray, Zr: np.ndarray, yr: np.ndarray, classes: list[int]) -> float:
+    """W1 moyen (variables puis classes, poids égaux), espace normalisé (variables à variance unitaire)."""
+    vals = [w1_per_feature(Zs[ys == c], Zr[yr == c]).mean() for c in classes
+            if (ys == c).any() and (yr == c).any()]
+    return float(np.mean(vals))

@@ -1,7 +1,8 @@
 """Étape 5 — Vérification empirique du catalogue de contraintes sur le réel.
 
 Décision de conservation sur l'ensemble d'ajustement (train réduit N=50) ; taux sur le train complet
-donnés à titre d'information. Sorties : results/constraints_catalog.csv, data/processed/constraints_kept.json.
+donnés à titre d'information. Sorties : results/constraints_catalog.csv, data/processed/constraints_kept.json,
+data/processed/postprocess.json (seuils « zéro exact »), results/zero_snap_thresholds.csv.
 """
 from __future__ import annotations
 
@@ -14,6 +15,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.constraints.catalog import build_catalog, respect_table  # noqa: E402
+from src.data.features import FeatureTransformer  # noqa: E402
+from src.eval.postprocess import zero_snap_thresholds  # noqa: E402
 from src.utils import load_config, project_path, write_json  # noqa: E402
 
 
@@ -37,6 +40,13 @@ def main() -> None:
     t.to_csv(project_path(Path(cfg["paths"]["results_dir"]) / "constraints_catalog.csv"))
     write_json({"kept": t.index[t["kept"]].tolist(), "rejected": t.index[~t["kept"]].tolist(),
                 "rule": spec["keep"], "fit_set": cfg["fit_set"]}, proc / "constraints_kept.json")
+    snap = zero_snap_thresholds(fit, FeatureTransformer.load(proc / "transformer.json"))
+    write_json({"zero_snap": snap, "fit_set": cfg["fit_set"],
+                "rule": "variable non entière, masse en 0 >= 1 % : |x| < min_positif / 2 -> 0"},
+               proc / "postprocess.json")
+    pd.Series(snap, name="seuil").rename_axis("feature").to_csv(
+        project_path(Path(cfg["paths"]["results_dir"]) / "zero_snap_thresholds.csv"))
+    print(f"zéro exact : {len(snap)} variables")
     pd.set_option("display.width", 250)
     print(t.groupby("kind")["kept"].agg(["sum", "size"]).to_string())
     print(t.loc[~t["kept"] | (t["rate"] < 1), ["kind", "rate", "min_class_rate", "worst_class",

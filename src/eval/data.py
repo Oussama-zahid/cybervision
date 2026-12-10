@@ -44,3 +44,9 @@ def load_split(part: str, ids_name: str | None = None) -> Split:
         df = df[df["raw_id"].isin(ids)].reset_index(drop=True)
     tf = load_transformer()
     return Split(raw=df, Z=tf.transform(df).astype(np.float32), y=df["y"].to_numpy(dtype=np.int64))
+
+
+def load_zero_snap() -> dict[str, float]:
+    """Seuils « zéro exact » du post-traitement (data/processed/postprocess.json)."""
+    p = processed_dir() / "postprocess.json"
+    return json.loads(p.read_text(encoding="utf-8"))["zero_snap"] if p.exists() else {}

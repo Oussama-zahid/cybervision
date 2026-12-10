@@ -1,0 +1,18 @@
+feature,seuil
+Fwd Packet Length Mean,0.1666666665
+Bwd Packet Length Mean,0.0229007635
+Packet Length Mean,0.1923076925
+Fwd IAT Mean,0.25
+Bwd IAT Mean,0.25
+Flow Bytes/s,0.0255513475
+Fwd Packet Length Std,0.138675049
+Bwd Packet Length Std,0.2108185105
+Flow IAT Std,0.2261335084333227
+Fwd IAT Std,0.2261335084333227
+Bwd IAT Std,0.2886751345
+Bwd Packets/s,0.004201302
+Packet Length Std,0.1507556725
+Active Mean,0.5
+Active Std,0.3535533905932738
+Idle Mean,2500005.5
+Idle Std,1.258305739

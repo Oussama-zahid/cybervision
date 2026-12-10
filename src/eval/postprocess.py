@@ -4,7 +4,9 @@ Opérations (volontairement minimales, pour que l'apport de B reste mesurable) :
 1. inverse de la transformation (espace brut) ;
 2. arrondi des variables entières (détectées entières sur l'ensemble d'ajustement) ;
 3. clip à la borne inférieure physique (0, ou -1 pour les sentinelles Init_Win) ;
-4. variables binaires ramenées dans [0, 1].
+4. variables binaires ramenées dans [0, 1] ;
+5. « zéro exact » (v2) : pour une variable décimale ayant une masse en 0 dans l'ensemble d'ajustement,
+   une valeur < moitié de la plus petite valeur positive observée est ramenée à 0 (équivalent de l'arrondi).
 Aucune contrainte d'ordre ou d'égalité n'est réparée.
 """
 from __future__ import annotations
@@ -21,9 +23,23 @@ def to_raw(Z: np.ndarray, tf: FeatureTransformer) -> pd.DataFrame:
     return pd.DataFrame(tf.inverse_transform(Z), columns=tf.features)
 
 
-def postprocess(raw: pd.DataFrame, tf: FeatureTransformer, spec: dict) -> pd.DataFrame:
-    """Applique arrondi + clip (voir docstring du module)."""
+def zero_snap_thresholds(fit: pd.DataFrame, tf: FeatureTransformer, min_zero_mass: float = 0.01) -> dict[str, float]:
+    """Seuils « zéro exact » ajustés sur l'ensemble d'ajustement (variables non entières uniquement)."""
+    out = {}
+    for f, is_int in zip(tf.features, tf.integer):
+        v = fit[f].to_numpy(dtype=np.float64)
+        if not is_int and (v == 0).mean() >= min_zero_mass and (v > 0).any():
+            out[f] = float(v[v > 0].min() / 2.0)
+    return out
+
+
+def postprocess(raw: pd.DataFrame, tf: FeatureTransformer, spec: dict,
+                snap: dict[str, float] | None = None) -> pd.DataFrame:
+    """Applique arrondi, clip et zéro exact (voir docstring du module)."""
     out = raw.copy()
+    for f, thr in (snap or {}).items():
+        v = out[f].to_numpy()
+        out[f] = np.where(np.abs(v) < thr, 0.0, v)
     for f, is_int in zip(tf.features, tf.integer):
         if is_int:
             out[f] = np.round(out[f])

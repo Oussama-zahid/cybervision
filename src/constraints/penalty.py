@@ -15,9 +15,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import numpy as np
+import pandas as pd
 import torch
 
-from src.constraints.catalog import Constraint
+from src.constraints.catalog import Constraint, numpy_ops
 from src.data.features import FeatureTransformer
 
 
@@ -30,8 +32,13 @@ def torch_ops() -> SimpleNamespace:
 class TorchInverse(torch.nn.Module):
     """Inverse différentiable du FeatureTransformer (z -> espace brut)."""
 
-    def __init__(self, tf: FeatureTransformer, clip_log: float = 30.0) -> None:
+    def __init__(self, tf: FeatureTransformer, clip_log: float = 30.0, z_margin: float = 3.0) -> None:
         super().__init__()
+        lo = tf.transform(np.asarray([tf.lo], dtype=np.float64))[0]
+        hi = tf.transform(np.asarray([tf.hi], dtype=np.float64))[0]
+        # z écrêté à [min_train - marge, max_train + marge] : évite les débordements (expm1) -> NaN
+        self.register_buffer("zlo", torch.tensor(lo - z_margin, dtype=torch.float32))
+        self.register_buffer("zhi", torch.tensor(hi + z_margin, dtype=torch.float32))
         self.register_buffer("mean", torch.tensor(tf.mean, dtype=torch.float32))
         self.register_buffer("std", torch.tensor(tf.std, dtype=torch.float32))
         self.register_buffer("shift", torch.tensor(tf.shift, dtype=torch.float32))
@@ -39,6 +46,7 @@ class TorchInverse(torch.nn.Module):
         self.clip_log = clip_log
 
     def forward(self, z: torch.Tensor) -> torch.Tensor:
+        z = torch.maximum(torch.minimum(z, self.zhi), self.zlo)
         t = z * self.std + self.mean
         t = torch.where(self.log, torch.expm1(torch.clamp(t, max=self.clip_log)), t)
         return t - self.shift
@@ -51,7 +59,9 @@ def _idx(names: list[str], index: dict[str, int]) -> torch.Tensor:
 class PlausibilityPenalty(torch.nn.Module):
     """Moyenne (sur contraintes et lignes) des résidus normalisés de violation."""
 
-    def __init__(self, catalog: list[Constraint], tf: FeatureTransformer, raw_std: dict[str, float]) -> None:
+    def __init__(self, catalog: list[Constraint], tf: FeatureTransformer, raw_std: dict[str, float],
+                 ref: pd.DataFrame) -> None:
+        """``ref`` : lignes réelles (ensemble d'ajustement) servant de valeurs sûres hors condition ``when``."""
         super().__init__()
         self.inv = TorchInverse(tf)
         self.index = {f: i for i, f in enumerate(tf.features)}
@@ -70,6 +80,17 @@ class PlausibilityPenalty(torch.nn.Module):
         self.register_buffer("b_idx", _idx([c.params["b"] for c in self.order], self.index))
         self.eps = self.order[0].params["eps"] if self.order else 0.0
         self.ops = torch_ops()
+        # Valeurs sûres par égalité conditionnelle : une ligne réelle satisfaisant ``when`` (gradients sans NaN)
+        self.safe: dict[str, dict[str, float]] = {}
+        np_ops = numpy_ops()
+        for c in self.other:
+            w = c.params.get("when")
+            if w is None:
+                continue
+            with np.errstate(all="ignore"):
+                ok = np.asarray(w({f: ref[f].to_numpy(dtype=np.float64) for f in c.features}, np_ops), dtype=bool)
+            row = ref.loc[ok].iloc[0]
+            self.safe[c.name] = {f: float(row[f]) for f in c.features}
 
     def residuals(self, z: torch.Tensor) -> torch.Tensor:
         """(n, n_contraintes) résidus normalisés ≥ 0, colonnes dans l'ordre de ``self.names``."""
@@ -83,12 +104,21 @@ class PlausibilityPenalty(torch.nn.Module):
         parts.append(torch.relu(xa - xc - self.eps * (xc.abs() + 1.0)) / (xa.abs() + xc.abs() + 1.0))
         cols = {f: x[:, i] for f, i in self.index.items()}
         for c in self.other:
-            r = c.residual(cols, self.ops)
+            cc = cols
+            if c.name in self.safe:  # hors condition : valeurs sûres (finies) -> pas de NaN dans les gradients
+                with torch.no_grad():
+                    ok = c.params["when"](cols, self.ops)
+                cc = dict(cols)
+                for f, v in self.safe[c.name].items():
+                    cc[f] = torch.where(ok, cols[f], torch.full_like(cols[f], v))
+            r = c.residual(cc, self.ops)
             if c.kind == "in_set":
                 r = r / self.sd[self.index[c.features[0]]]
             else:
-                lhs, rhs = c.params["lhs"](cols, self.ops), c.params["rhs"](cols, self.ops)
+                lhs, rhs = c.params["lhs"](cc, self.ops), c.params["rhs"](cc, self.ops)
                 r = r / (lhs.abs() + rhs.abs() + 1.0)
+                if c.name in self.safe:
+                    r = torch.where(ok, r, torch.zeros_like(r))
             parts.append(r.unsqueeze(1))
         return torch.nan_to_num(torch.cat(parts, dim=1), nan=0.0, posinf=0.0, neginf=0.0)
 

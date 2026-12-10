@@ -19,7 +19,7 @@ build_bundle() {
   rm -rf "$BUILD/dataset"; mkdir -p "$BUILD/dataset/data/processed" "$BUILD/dataset/data/splits"
   cp -r src scripts configs "$BUILD/dataset/"
   find "$BUILD/dataset" -name "__pycache__" -type d -prune -exec rm -rf {} +
-  cp data/processed/{train.parquet,val.parquet,features.json,transformer.json,constraints_kept.json} "$BUILD/dataset/data/processed/"
+  cp data/processed/{train.parquet,val.parquet,features.json,transformer.json,constraints_kept.json,postprocess.json} "$BUILD/dataset/data/processed/"
   cp data/splits/*.npy data/splits/manifest.json "$BUILD/dataset/data/splits/"
   cp kaggle/dataset-metadata.json "$BUILD/dataset/"
   [ ! -e "$BUILD/dataset/data/processed/test.parquet" ] || { echo "ERREUR : test dans le bundle"; exit 1; }

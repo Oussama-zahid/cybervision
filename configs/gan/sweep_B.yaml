@@ -1,6 +1,8 @@
 # Choix de lambda_plaus (variante B) — règle fixée AVANT les résultats (2026-12-10) :
 # pour chaque régime, parmi les runs B (checkpoint déjà retenu sur la validation), on garde le lambda
-# de meilleur rang moyen (Borda) sur : F1 macro val (desc), KS val classes rares (asc),
+# de meilleur rang moyen (Borda) sur : F1 macro val (desc), fidélité val classes rares (asc),
 # taux de lignes violant >= 1 contrainte non entière AVANT post-traitement (asc). Égalité -> F1 val.
 lambdas: [0.1, 1, 10]
 regimes: [reduced_N50, reduced_N200]
+# v2 (2026-12-10, validé par le groupe avant les runs v2) : la fidélité val devient (KS + W1) / 2
+# au lieu du KS seul (KS trop bruité avec 9 lignes de validation par classe rare en N=50).
