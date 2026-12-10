@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.constraints.catalog import Constraint, build_catalog
 from src.data.features import FeatureTransformer
 from src.utils import ROOT, load_config
 
@@ -50,3 +51,10 @@ def load_zero_snap() -> dict[str, float]:
     """Seuils « zéro exact » du post-traitement (data/processed/postprocess.json)."""
     p = processed_dir() / "postprocess.json"
     return json.loads(p.read_text(encoding="utf-8"))["zero_snap"] if p.exists() else {}
+
+
+def load_kept_catalog(features: list[str]) -> list[Constraint]:
+    """Catalogue restreint aux contraintes conservées (respectées par le réel, cf. scripts/05_constraints.py)."""
+    spec = load_config("configs/constraints.yaml")
+    kept = set(json.loads((processed_dir() / "constraints_kept.json").read_text(encoding="utf-8"))["kept"])
+    return [c for c in build_catalog(spec, features) if c.name in kept]

@@ -18,21 +18,14 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.constraints.catalog import build_catalog  # noqa: E402
 from src.constraints.penalty import PlausibilityPenalty  # noqa: E402
 from src.eval.augment import target_counts  # noqa: E402
-from src.eval.data import load_meta, load_split, load_transformer, processed_dir  # noqa: E402
+from src.eval.data import load_kept_catalog as kept_catalog  # noqa: E402
+from src.eval.data import load_meta, load_split, load_transformer  # noqa: E402
 from src.eval.postprocess import violation_summary  # noqa: E402
 from src.eval.selection import borda_select, evaluate_snapshot, synth_postprocessed  # noqa: E402
 from src.models.train import build_models, generate, train_gan  # noqa: E402
 from src.utils import ROOT, load_config, load_run_config, write_json  # noqa: E402
-
-
-def kept_catalog(features: list[str]) -> list:
-    """Catalogue restreint aux contraintes conservées (respectées par le réel)."""
-    spec = load_config("configs/constraints.yaml")
-    kept = set(json.loads((processed_dir() / "constraints_kept.json").read_text(encoding="utf-8"))["kept"])
-    return [c for c in build_catalog(spec, features) if c.name in kept]
 
 
 def main() -> None:
@@ -61,7 +54,8 @@ def main() -> None:
         raw_std = {f: float(fit[f].std()) for f in tf.features}
         penalty = PlausibilityPenalty(cat, tf, raw_std, fit[tf.features])
 
-    info = {}
+    prev = ROOT / "results" / "gan" / cfg["name"] / "selected.json"
+    info = json.loads(prev.read_text(encoding="utf-8")).get("train_info", {}) if prev.exists() else {}  # re-sélection
     if not args.skip_train:
         info = train_gan(cfg, train.Z, train.y, k, run_dir, penalty, args.device)
         print(f"entraînement : {info['seconds']:.0f} s sur {info['device']}", flush=True)
