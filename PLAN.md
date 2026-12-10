@@ -60,3 +60,17 @@ Points 1 et 2 du bilan J1 validés (prétraitement ajusté sur N50 ; validation 
 6. Pipeline Kaggle (dataset privé = données traitées + code ; kernel GPU privé ; scripts/kaggle_run.sh),
    validé par au moins un run réel ; décision local vs Kaggle justifiée par le temps mesuré.
 7. Sanity checks : histogrammes réel vs synthétique par classe, corrélations, matrices 8×8 → results/figures/.
+
+---
+## Jour 3 — plan détaillé (2026-12-10, soir ; ≈ ½ journée de retard)
+1. (C) en N50 : C = B(λ retenu) + tirage équilibré + tête auxiliaire AC-GAN (poids 1, fixé a priori),
+   tête = réseau séparé entraîné sur les lignes réelles du train réduit, distinct des classifieurs d'évaluation.
+   Ablation : C sans tête auxiliaire, C sans tirage équilibré. Puis C en N200 (Kaggle).
+2. Données synthétiques livrables : data/synthetic/<variante>/<régime>/ (post-traitées, par classe, + métadonnées).
+3. Grille d'utilité (protocole identique) : {réel, +SMOTE, +A, +B, +C} × r ∈ {1, 4} × 3 graines × {LightGBM, MLP},
+   même quantité synthétique pour SMOTE/A/B/C ; générateur : 1 graine (déclaré) ; échantillons tirés par graine.
+4. Fidélité (val + test réel pour le rapport final, aucune sélection) : W1, KS, Frobenius des corrélations,
+   violations, discriminateur réel/synthétique.
+5. Mémorisation : DCR vs réel-test→réel-train, quasi-doublons (seuil fixé sur la validation), doublons exacts,
+   contrôle test ∉ train.
+6. Ablation convolutive 8×8 vs MLP (même budget) si le temps le permet (priorité basse).
