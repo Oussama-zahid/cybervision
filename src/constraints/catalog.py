@@ -33,6 +33,7 @@ class Constraint:
     features: list[str]
     fn: Callable[[dict[str, Any], SimpleNamespace], Any] = field(repr=False)
     differentiable: bool = True
+    params: dict[str, Any] = field(default_factory=dict)
 
     def residual(self, cols: dict[str, Any], ops: SimpleNamespace | None = None) -> Any:
         """Violation ≥ 0 par ligne."""
@@ -60,7 +61,7 @@ def build_catalog(spec: dict[str, Any], features: list[str]) -> list[Constraint]
     for f in features:
         lo = -1.0 if f in spec["nonneg_except"] else 0.0
         cat.append(Constraint(f"ge{int(lo)}[{f}]", "nonneg", [f],
-                              lambda c, o, f=f, lo=lo: o.relu(lo - c[f])))
+                              lambda c, o, f=f, lo=lo: o.relu(lo - c[f]), params={"lo": lo}))
     for f in spec["integer"]:
         if f in avail:
             cat.append(Constraint(f"int[{f}]", "integer", [f],
@@ -79,11 +80,13 @@ def build_catalog(spec: dict[str, Any], features: list[str]) -> list[Constraint]
             cat.append(Constraint(f"set[{f}]", "in_set", [f], fn))
     for f, b in spec["ge_bound"].items():
         if f in avail:
-            cat.append(Constraint(f"ge{b}[{f}]", "bound", [f], lambda c, o, f=f, b=b: o.relu(float(b) - c[f])))
+            cat.append(Constraint(f"ge{b}[{f}]", "bound", [f], lambda c, o, f=f, b=b: o.relu(float(b) - c[f]),
+                                  params={"lo": float(b)}))
     for a, b in spec["order"]:
         if a in avail and b in avail:
             cat.append(Constraint(f"{a} <= {b}", "order", [a, b],
-                                  lambda c, o, a=a, b=b: o.relu(c[a] - c[b] - eps * (o.abs(c[b]) + 1.0))))
+                                  lambda c, o, a=a, b=b: o.relu(c[a] - c[b] - eps * (o.abs(c[b]) + 1.0)),
+                                  params={"a": a, "b": b, "eps": eps}))
     for e in spec["equality"]:
         lhs, n1 = _compile(e["lhs"])
         rhs, n2 = _compile(e["rhs"])
@@ -99,7 +102,7 @@ def build_catalog(spec: dict[str, Any], features: list[str]) -> list[Constraint]
                 return gap
             ok = when(c, o)
             return o.where(ok, gap, 0.0 * gap)
-        cat.append(Constraint(e["name"], "equality", names, fn))
+        cat.append(Constraint(e["name"], "equality", names, fn, params={"lhs": lhs, "rhs": rhs}))
     return cat
 
 
