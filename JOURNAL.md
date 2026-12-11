@@ -106,3 +106,50 @@ puis **re-sélection des checkpoints N = 50 sans ré-entraînement** avec ce pos
 ### Temps GPU consommé
 - Local (RTX A2000, temps actif) : A 20,7 min, B λ=0,1 33,8 min, B λ=1 28,4 min, B λ=10 42,8 min (≈ 2 h 06).
 - Kaggle (T4) : 4549 s (lot v1, non utilisé) + 5209 s (lot b5989ee, non utilisé) ; lot v5 en cours.
+
+## Jour 3 — 2026-12-10 (soir) → 2026-12-11 : bilan (C, grille d'utilité, fidélité, mémorisation)
+
+### Fait
+- Re-sélection des checkpoints N50 avec le post-traitement final ; choix de λ : N50 = 10 (égalité Borda,
+  départage F1 val), N200 = 0,1 (`results/gan/lambda_choice.json`).
+- Variante C (tirage équilibré + tête AC-GAN, poids 1) en N50 + ablations (sans tête, sans tirage équilibré) en local ;
+  C en N200 sur Kaggle. Données synthétiques livrables pour A, B (λ retenu), C × {N50, N200} × r {1, 4} × 3 graines
+  (`data/synthetic/`, métadonnées avec SHA256 et violations avant/après).
+- Grille d'utilité principale (`results/utility/main/`) : 72 nouvelles exécutions + 36 réutilisées du Jour 1 ;
+  comparaisons appariées pré-spécifiées (bootstrap apparié, Holm sur 48 tests ; `paired.md`).
+- Fidélité (`results/fidelity/`), mémorisation (`results/memorization/`), figures finales (`results/figures/`).
+
+### Résultats principaux (fichiers cités)
+- Ablation (`results/gan/summary.md`) : KS/W1 val N50 — A 0,536/0,647 ; B 0,553/0,651 ; C 0,333/0,293 ;
+  C sans tête 0,331/0,303 ; C sans tirage équilibré 0,553/0,620 → le gain de fidélité vient du tirage équilibré.
+- Utilité N50 (`paired.md`) : C − réel seul = +0,013 (LightGBM) et +0,055 / +0,060 (MLP r=1 / r=4) ;
+  C − SMOTE = −0,006 / −0,009 (LightGBM), +0,009 / +0,005 (MLP). A et B : pas de gain robuste.
+- Utilité N200 : avec LightGBM, A, B et C (r=4) gagnent ≈ +0,013 à +0,015 sur le réel seul (gains surtout sur
+  Web Attack et les DoS lents, cf. `summary.csv`) ; avec le MLP, aucune augmentation n'aide (SMOTE r=4 : −0,009).
+- Fidélité vs réel jamais vu (r=1, `results/fidelity/summary.md`) : C est 2 à 4 fois plus proche que A/B (KS, W1,
+  corrélations) mais reste moins fidèle que SMOTE ; AUC du discriminateur ≈ 1,0 pour A, B et C (0,71–0,75 SMOTE ;
+  0,51–0,55 plancher réel).
+- Plausibilité : égalités violées sur ≈ 100 % des lignes GAN ; ordre après PP : B(N50) 0,52, C 0,76–0,79, A 0,90–0,91.
+  Le post-traitement CRÉE des violations d'ordre pour SMOTE (0 → ≈ 0,21) : à discuter.
+- Mémorisation (`results/memorization/summary.md`) : 0 doublon exact (train réduit, train complet, test),
+  0 % de quasi-doublons pour A/B/C (seuil = quantile 5 % des DCR de validation) ; DCR médiane A/B ≈ 64–89 ×
+  celle du réel jamais vu, C ≈ 4–9 ×, SMOTE ≈ 0,3 ×. Partition : 0 raw_id commun, 1 ligne test identique à une
+  ligne train sur les 53 variables retenues (21 à 6 décimales).
+
+### Problèmes / décisions
+- Ablation convolutive 8×8 : non faite (temps) — déclarée.
+- Session interrompue (veille du portable) pendant la grille N200 et la fidélité : relancées, reprise sur les
+  exécutions terminées (runs.csv), fidélité recalculée entièrement.
+- Windows Smart App Control (mode application) a bloqué `pandas 3.1.2` (`timezones.pyd`, journal CodeIntegrity
+  3077) : configuration système NON modifiée ; pandas 3.0.2 installé dans le venv, `requirements.txt` mis à jour ;
+  prédictions de 3 exécutions refaites identiques à l'octet près.
+- Kaggle : 1er push C_N200 refusé par le contrôle d'empreinte (commit de résultats pendant l'upload) ; empreinte
+  désormais = dernier commit touchant src/scripts/configs.
+- Les p bootstrap ne capturent que l'aléa du test (et des 3 graines de classifieur), pas celui de l'entraînement
+  du générateur (1 graine) : de petites différences « significatives » sont à lire avec prudence.
+
+### Temps GPU consommé
+- Local (RTX A2000, temps actif) : C_N50 57,2 min, C_N50 sans tête 49,2 min, C_N50 sans tirage équilibré 45,2 min
+  (ralentis par des calculs CPU simultanés).
+- Kaggle (T4) : A/B N200 4978 s (kernel v5) ; C_N200 1411 s (kernel v7) ; kernel v6 arrêté par le contrôle
+  d'empreinte (≈ 1 min).
