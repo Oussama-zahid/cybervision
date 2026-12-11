@@ -30,6 +30,7 @@ def main() -> None:
     ap.add_argument("--config", default="configs/baselines.yaml")
     ap.add_argument("--out", default="results/utility/baselines")
     ap.add_argument("--models", nargs="*", default=None)
+    ap.add_argument("--regimes", nargs="*", default=None, help="sous-ensemble des régimes de la config")
     args = ap.parse_args()
 
     cfg, dcfg = load_run_config(args.config), load_config()
@@ -66,7 +67,7 @@ def main() -> None:
         (out / "generators_resolved.json").write_text(json.dumps(resolved, indent=2), encoding="utf-8")
     test = load_split("test")
     models = args.models or cfg["models"]
-    for regime in cfg["regimes"]:
+    for regime in (args.regimes or cfg["regimes"]):
         train = load_split("train", f"{regime}_train_ids")
         val = load_split("val", f"{regime}_val_ids")
         for aug in cfg["augmenters"]:
