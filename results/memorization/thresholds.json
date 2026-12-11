@@ -1,0 +1,12 @@
+{
+  "reduced_N50": {
+    "tau": 0.00017557948522153313,
+    "quantile": 0.05,
+    "n_val_rare": 72
+  },
+  "reduced_N200": {
+    "tau": 6.549815661855973e-05,
+    "quantile": 0.05,
+    "n_val_rare": 288
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "train∩test:raw_id": 0,
+  "train∩test:features+label:strict": 1,
+  "train∩test:features_only:strict": 1,
+  "train∩test:features+label:round6": 21,
+  "train∩test:features_only:round6": 21,
+  "val∩test:raw_id": 0,
+  "val∩test:features+label:strict": 0,
+  "val∩test:features_only:strict": 0,
+  "val∩test:features+label:round6": 2,
+  "val∩test:features_only:round6": 2,
+  "train∩val:raw_id": 0,
+  "train∩val:features+label:strict": 0,
+  "train∩val:features_only:strict": 0,
+  "train∩val:features+label:round6": 8,
+  "train∩val:features_only:round6": 8,
+  "n_train": 175577,
+  "n_val": 32015,
+  "n_test": 87850
+}
