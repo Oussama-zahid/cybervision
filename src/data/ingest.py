@@ -38,7 +38,10 @@ def parse_timestamp(ts: pd.Series, pm_threshold: int = 8) -> pd.Series:
 
 def read_one_csv(path: Path, encoding: str, pm_threshold: int) -> pd.DataFrame:
     """Lit un CSV brut et applique les normalisations de format."""
-    df = pd.read_csv(path, encoding=encoding, low_memory=False)
+    # float_precision="round_trip" : conversion décimale exacte, indépendante de la version de pandas
+    # (le parseur par défaut de pandas 3.0.2 diffère de 3.1.2 au dernier bit sur le CSV du lundi, ce qui suffit à
+    # changer la détection exacte des doublons et conflits ; vérifié identique à l'ingestion d'origine).
+    df = pd.read_csv(path, encoding=encoding, low_memory=False, float_precision="round_trip")
     df.columns = [c.strip() for c in df.columns]
     df = df.dropna(how="all").reset_index(drop=True)
     df["Label"] = df["Label"].astype(str).str.replace("\x96", "-", regex=False).str.strip()
