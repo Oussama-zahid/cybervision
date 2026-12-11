@@ -1,0 +1,1848 @@
+<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>CyberVision Gen</title><style>
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #191919;
+       max-width: 900px; margin: 24px auto; padding: 0 16px; }
+h1 { font-size: 18pt; line-height: 1.25; } h2 { font-size: 14pt; margin-top: 1.6em; border-bottom: 1px solid #e6e6e6; }
+h3 { font-size: 11.5pt; margin-top: 1.2em; }
+table { border-collapse: collapse; font-size: 8pt; margin: 0.6em 0 1em; }
+th, td { border-bottom: 1px solid #e6e6e6; padding: 2px 6px; text-align: right; }
+th { color: #666666; font-weight: 600; } td:first-child, th:first-child { text-align: left; }
+img { max-width: 100%; margin: 0.4em 0 1em; }
+blockquote { color: #666666; border-left: 3px solid #e6e6e6; margin: 0; padding-left: 12px; font-size: 9pt; }
+code { font-size: 9pt; background: #f5f5f5; padding: 0 3px; }
+@media print { h2 { page-break-after: avoid; } table, img { page-break-inside: avoid; } }
+</style></head><body><h1>CyberVision Gen : synthèse de flux d'intrusion rares par WGAN-GP conditionnel sur CIC-IDS2017 — utilité, fidélité, plausibilité et mémorisation</h1>
+<p><strong>Groupe ZAHID – ZITOUNI – KELLAL</strong> — Fiche 11, décembre 2026</p>
+<blockquote>
+<p>Document généré : <code>report/article.md</code> est produit par <code>scripts/17_build_article.py</code> à partir de
+<code>report/article_src.md</code>. Les tableaux (<code>report/tables/</code>, <code>scripts/15_report_tables.py</code>) et <strong>tous les nombres
+décimaux du texte</strong> sont lus dans les fichiers de <code>results/</code> au moment de l'assemblage (références entre doubles accolades dans
+la source) ; les nombres restants (entiers, paramètres) sont contrôlés par <code>scripts/18_check_numbers.py</code>.</p>
+</blockquote>
+<h2>Résumé</h2>
+<p>Nous étudions si des flux réseau synthétiques produits par un WGAN-GP conditionnel améliorent la détection des
+classes d'attaque rares de CIC-IDS2017 lorsqu'on ne dispose que de N = 50 ou N = 200 exemples par classe rare.
+Trois générateurs sont comparés à l'absence d'augmentation et à SMOTE, à quantité synthétique égale :
+(A) un WGAN-GP conditionnel standard, (B) le même avec une pénalité de plausibilité différentiable issue d'un
+catalogue de 122 contraintes vérifiées sur le réel, et (C) B avec un
+tirage équilibré des classes et une tête auxiliaire de type AC-GAN. La partition est temporelle et gelée ; toutes les
+sélections (checkpoint, λ) sont faites sur la validation. Sur le test réel, A et B n'apportent aucun gain robuste à
+N = 50, alors que C améliore le F1 macro de +0,013 (LightGBM) à
++0,060 (MLP) par rapport au réel seul et fait jeu égal avec SMOTE
+(−0,009 à +0,009 selon le classifieur et
+le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Aucun générateur
+ne produit pour autant des flux réalistes au sens strict : un discriminateur les sépare du réel avec une AUC de
+0,999 à 1,000, et les égalités comptables (débits, moyennes) sont
+violées sur ≈ 100 % des lignes ; la pénalité de B ne réduit que les
+violations d'ordre. Aucune mémorisation n'est détectée (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
+obtenus avec LightGBM subsistent (A − réel : +0,013 à
++0,014 ; C − réel : +0,004 à
++0,014), sans lien avec la fidélité. Le résultat principal est donc négatif pour
+l'hypothèse « un GAN plus plausible est plus utile » et nuancé pour l'hypothèse « un GAN fait mieux que SMOTE ».</p>
+<h2>1. Introduction</h2>
+<p>Les jeux de données de détection d'intrusion sont très déséquilibrés : quelques classes d'attaque ne comptent que
+quelques centaines de flux, contre des millions de flux bénins. L'augmentation de données est une réponse classique,
+soit par interpolation (SMOTE [3]), soit par modèles génératifs (GAN [4–6], CTGAN [7]). Une donnée tabulaire de flux
+réseau a cependant une structure forte : entiers, bornes, relations d'ordre (min ≤ moyenne ≤ max) et égalités
+comptables (débit = octets / durée). Un générateur peut produire des lignes utiles à un classifieur sans être
+physiquement plausibles, ou plausibles sans être utiles.</p>
+<p>La fiche 11 demande de construire et d'évaluer honnêtement un tel générateur (« CyberVision Gen ») sur
+CIC-IDS2017 [1], avec représentation des flux en matrices 8×8. Nos questions sont :</p>
+<ul>
+<li><strong>Q1 (utilité)</strong> — l'ajout de flux synthétiques améliore-t-il la détection des classes rares sur un test réel
+  temporellement disjoint, par rapport au réel seul et à SMOTE ?</li>
+<li><strong>Q2 (plausibilité)</strong> — une pénalité différentiable fondée sur un catalogue de contraintes (B) réduit-elle les
+  violations, et cela se traduit-il en utilité ?</li>
+<li><strong>Q3 (conditionnement)</strong> — un conditionnement renforcé (C) améliore-t-il la fidélité par classe, et quel
+  ingrédient en est responsable ?</li>
+<li><strong>Q4 (risques)</strong> — les générateurs mémorisent-ils les quelques exemples d'entraînement ?</li>
+</ul>
+<h2>2. Données et protocole</h2>
+<h3>2.1 Données, nettoyage, classes</h3>
+<p>Nous utilisons les 8 fichiers CSV « TrafficLabelling » de CIC-IDS2017 (85 colonnes, 2 830 743 lignes lues ;
+<code>results/data_audit.md</code>). Le nettoyage (<code>scripts/03_clean_split.py</code>) : (i) regroupement des trois attaques web en
+« Web Attack » et exclusion d'Infiltration (36 flux) et Heartbleed (11 flux), trop rares pour un protocole à
+50 exemples de train plus validation et test ; (ii) suppression des lignes non finies (<code>Flow Duration = 0</code>) et des
+valeurs négatives impossibles (le <code>-1</code> sentinelle d'<code>Init_Win_bytes_*</code> est conservé) ; (iii) suppression des conflits
+de labels (mêmes variables, labels différents) ; (iv) déduplication sur variables + label (première occurrence
+chronologique conservée) — PortScan passe ainsi de 158 930 à 1 850 flux ; (v) sous-échantillonnage de traitabilité
+de BENIGN (200 000), DoS Hulk et DDoS (30 000 chacun). Il reste 11 classes (tableau 1).</p>
+<p><strong>Tableau 1 — Effectifs par classe (flux)</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Label</th>
+<th style="text-align: right;">avant</th>
+<th style="text-align: right;">après nettoyage</th>
+<th style="text-align: right;">après sous-échant.</th>
+<th style="text-align: right;">train</th>
+<th style="text-align: right;">val</th>
+<th style="text-align: right;">test</th>
+<th style="text-align: left;">train réduit (N = 50 / 200)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">BENIGN</td>
+<td style="text-align: right;">2273097</td>
+<td style="text-align: right;">1894265</td>
+<td style="text-align: right;">200000</td>
+<td style="text-align: right;">118962</td>
+<td style="text-align: right;">21143</td>
+<td style="text-align: right;">59895</td>
+<td style="text-align: left;">tout</td>
+</tr>
+<tr>
+<td style="text-align: left;">DoS Hulk</td>
+<td style="text-align: right;">231073</td>
+<td style="text-align: right;">172555</td>
+<td style="text-align: right;">30000</td>
+<td style="text-align: right;">18131</td>
+<td style="text-align: right;">3111</td>
+<td style="text-align: right;">8758</td>
+<td style="text-align: left;">tout</td>
+</tr>
+<tr>
+<td style="text-align: left;">PortScan</td>
+<td style="text-align: right;">158930</td>
+<td style="text-align: right;">1850</td>
+<td style="text-align: right;">1850</td>
+<td style="text-align: right;">672</td>
+<td style="text-align: right;">537</td>
+<td style="text-align: right;">641</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">DDoS</td>
+<td style="text-align: right;">128027</td>
+<td style="text-align: right;">127992</td>
+<td style="text-align: right;">30000</td>
+<td style="text-align: right;">17743</td>
+<td style="text-align: right;">3037</td>
+<td style="text-align: right;">9220</td>
+<td style="text-align: left;">tout</td>
+</tr>
+<tr>
+<td style="text-align: left;">DoS GoldenEye</td>
+<td style="text-align: right;">10293</td>
+<td style="text-align: right;">10281</td>
+<td style="text-align: right;">10281</td>
+<td style="text-align: right;">6161</td>
+<td style="text-align: right;">1330</td>
+<td style="text-align: right;">2790</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">FTP-Patator</td>
+<td style="text-align: right;">7938</td>
+<td style="text-align: right;">5927</td>
+<td style="text-align: right;">5927</td>
+<td style="text-align: right;">3541</td>
+<td style="text-align: right;">645</td>
+<td style="text-align: right;">1741</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">SSH-Patator</td>
+<td style="text-align: right;">5897</td>
+<td style="text-align: right;">3217</td>
+<td style="text-align: right;">3217</td>
+<td style="text-align: right;">1922</td>
+<td style="text-align: right;">351</td>
+<td style="text-align: right;">944</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">DoS slowloris</td>
+<td style="text-align: right;">5796</td>
+<td style="text-align: right;">5383</td>
+<td style="text-align: right;">5383</td>
+<td style="text-align: right;">3186</td>
+<td style="text-align: right;">650</td>
+<td style="text-align: right;">1547</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">DoS Slowhttptest</td>
+<td style="text-align: right;">5499</td>
+<td style="text-align: right;">5228</td>
+<td style="text-align: right;">5228</td>
+<td style="text-align: right;">3133</td>
+<td style="text-align: right;">843</td>
+<td style="text-align: right;">1252</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">Web Attack</td>
+<td style="text-align: right;">2180</td>
+<td style="text-align: right;">2143</td>
+<td style="text-align: right;">2143</td>
+<td style="text-align: right;">1277</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: right;">640</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">Bot</td>
+<td style="text-align: right;">1966</td>
+<td style="text-align: right;">1413</td>
+<td style="text-align: right;">1413</td>
+<td style="text-align: right;">849</td>
+<td style="text-align: right;">142</td>
+<td style="text-align: right;">422</td>
+<td style="text-align: left;">50 / 200</td>
+</tr>
+<tr>
+<td style="text-align: left;">Infiltration</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">exclue</td>
+</tr>
+<tr>
+<td style="text-align: left;">Heartbleed</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">exclue</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: right;">2830743</td>
+<td style="text-align: right;">2230254</td>
+<td style="text-align: right;">295442</td>
+<td style="text-align: right;">175577</td>
+<td style="text-align: right;">32015</td>
+<td style="text-align: right;">87850</td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/cleaning_report.md</code> (scripts/03_clean_split.py). Infiltration et Heartbleed exclues.</p>
+<h3>2.2 Partition temporelle gelée</h3>
+<p>Pour éviter la fuite qu'induirait un découpage aléatoire de flux corrélés dans le temps, chaque fenêtre
+(fichier, label) est coupée sur une frontière de minute : les 30 % finaux forment le test, le reste le train ; la
+validation est la dernière tranche de 15 % du train. Fractions effectives : 0,594 / 0,108 / 0,297
+(<code>results/cleaning_report.md</code>). Les index (identifiant de ligne brute) et leurs SHA256 sont figés dans
+<code>data/splits/manifest.json</code>. <strong>Le test n'est utilisé que pour l'évaluation finale</strong> ; il n'est jamais lu par
+l'entraînement des générateurs, la sélection des checkpoints, le choix de λ ni les seuils (il n'est même pas
+envoyé sur Kaggle).</p>
+<h3>2.3 Régime « peu de données »</h3>
+<p>Pour simuler la rareté, chaque classe rare (DoS GoldenEye, FTP-Patator, DoS slowloris, DoS Slowhttptest,
+SSH-Patator, PortScan, Bot, Web Attack) est réduite à N = 200 (régime N200) ou N = 50 (régime N50) exemples de
+train, tirés par permutation fixe (N50 ⊂ N200) ; les classes majoritaires sont conservées. La validation est réduite
+au pro rata (36 et 9 exemples par classe rare). Tout le prétraitement est ajusté sur le train réduit N50 seulement.</p>
+<h3>2.4 Variables et encodage 8×8</h3>
+<p>Sur 77 variables candidates, 53
+sont retenues (<code>results/feature_selection.csv</code>) : 8 sont
+constantes et 16 sont redondantes (|ρ de Spearman| ≥ 0,99),
+les variables utilisées par les contraintes étant protégées de l'élagage. Transformation : <code>log1p</code> (avec décalage
+pour la sentinelle −1) sur les 43 variables à queue lourde, puis
+standardisation ; l'inverse est exact et testé. Les variables sont rangées ligne par ligne dans une matrice 8×8 avec
+11 cases de remplissage masquées ; les générateurs présentés ici opèrent sur le vecteur (MLP), la matrice servant à
+la visualisation (<code>results/figures/sanity/*_matrices8x8.png</code>) — l'ablation convolutive prévue n'a pas été réalisée
+(§7).</p>
+<h3>2.5 Catalogue de contraintes</h3>
+<p>Nous avons écrit 125 contraintes candidates (<code>configs/constraints.yaml</code>) :
+non-négativité (53), intégralité
+(34), ordre (21,
+p. ex. <code>Fwd Packet Length Min ≤ Mean ≤ Max</code>), égalités comptables (8,
+p. ex. <code>Flow Bytes/s = (Total Fwd + Bwd bytes) × 10⁶ / Flow Duration</code>, avec condition d'application), binaires
+(7), ensemble (<code>Protocol ∈ {0, 6, 17}</code>) et borne. Une contrainte est
+conservée si le réel la respecte à ≥ 0,999 globalement et ≥ 0,99 dans chaque classe :
+122 sont conservées. Trois contraintes d'ordre sont rejetées car violées
+par le réel (<code>Flow IAT Max</code>, <code>Fwd IAT Total</code>, <code>Bwd IAT Total ≤ Flow Duration</code> ; taux de respect minimal par classe
+0,76,
+0,50 et
+0,56 ;
+<code>results/constraints_catalog.csv</code>), un artefact connu de CICFlowMeter [2].</p>
+<h2>3. Méthodes</h2>
+<h3>3.1 (A) WGAN-GP conditionnel</h3>
+<p>Générateur et critique sont des MLP (3 couches cachées de 256, LeakyReLU), conditionnés par un plongement de
+classe de dimension 16 ; bruit z de dimension 64. Perte de Wasserstein avec pénalité de gradient [5] (λ_GP = 10),
+5 pas de critique par pas de générateur, Adam (lr 2·10⁻⁴, β = (0,5 ; 0,9)), lots de 512, écrêtage de la norme du
+gradient à 10, 20 000 itérations, instantané tous les 1 000 pas (<code>configs/gan/base.yaml</code>). Le générateur est
+entraîné sur tout le train réduit (11 classes) ; seules les classes rares sont générées pour l'augmentation.</p>
+<h3>3.2 (B) Pénalité de plausibilité</h3>
+<p>Les sorties du générateur sont ramenées dans l'espace brut par une inverse différentiable de la transformation
+(PyTorch), puis chaque contrainte non entière du catalogue retenu donne un résidu ReLU normalisé (par l'écart-type
+de la variable, ou par |gauche| + |droite| + 1 pour les ordres et égalités). La perte du générateur devient
+L_G + λ·mean(résidus). λ ∈ {0,1 ; 1 ; 10} est choisi <strong>sur la validation</strong>, par une règle fixée avant les résultats
+(<code>configs/gan/sweep_B.yaml</code>) : rang moyen (Borda) du F1 macro de validation, de la fidélité de validation et du taux
+de violation avant post-traitement, départage par le F1 de validation.</p>
+<h3>3.3 (C) Conditionnement renforcé</h3>
+<p>C = B (λ retenu) + (i) <strong>tirage équilibré</strong> : chaque lot tire d'abord une classe uniformément, puis une ligne de
+cette classe (le critique voit autant de chaque classe rare que de BENIGN) ; (ii) <strong>tête auxiliaire AC-GAN</strong> [6] :
+un classifieur distinct, logé dans le critique et entraîné sur les seules lignes réelles du train réduit, dont la
+perte de classification des faux est ajoutée à celle du générateur (poids 1, fixé a priori). Cette tête est
+distincte des classifieurs d'évaluation. Deux ablations sont entraînées en N50 : C sans tête, C sans tirage
+équilibré.</p>
+<h3>3.4 Post-traitement commun</h3>
+<p>Identique pour toutes les variantes (<code>src/eval/postprocess.py</code>) et volontairement minimal pour que l'effet de B
+reste mesurable : arrondi des entiers, clip à la borne inférieure physique, binaires dans [0, 1], « zéro exact »
+pour 17 variables décimales à masse en zéro (<code>results/zero_snap_thresholds.csv</code>), modalité la plus proche pour
+<code>Protocol</code>. Aucune contrainte d'ordre ou d'égalité n'est réparée. Les violations sont mesurées avant et après.</p>
+<h3>3.5 Sélection du checkpoint (validation)</h3>
+<p>Pour chacun des 20 instantanés, nous générons r = 4 × n_train lignes par classe rare et calculons (i) le F1 macro de
+validation d'une forêt aléatoire entraînée sur train réduit + synthétique, et (ii) une fidélité de validation
+(KS + W1)/2 moyenne sur les classes rares. L'instantané de meilleur rang moyen est retenu (<code>src/eval/selection.py</code>).</p>
+<h3>3.6 Référence SMOTE</h3>
+<p>SMOTE (k = 5) est appliqué dans l'espace normalisé, classe rare par classe rare, avec la même quantité ajoutée que
+les générateurs : r × n_train(c) lignes pour r ∈ {1, 4}.</p>
+<h2>4. Protocole d'évaluation</h2>
+<ul>
+<li><strong>Utilité</strong> : LightGBM et MLP (configurations du Jour 1, <code>configs/baselines.yaml</code>) entraînés sur train réduit ±
+  augmentation, 3 graines ; F1 macro (11 classes) et rappel macro des classes rares sur le test réel. Chaque graine
+  de classifieur utilise un échantillon synthétique différent ; chaque générateur n'est entraîné qu'une fois
+  (1 graine). IC 95 % : bootstrap percentile (1 000 rééchantillons du test, métrique moyennée sur les graines).
+  Comparaisons pré-spécifiées (<code>configs/utility.yaml</code>) : C − réel, C − SMOTE, C − B, B − A, A − réel, SMOTE − réel ;
+  bootstrap <strong>apparié</strong> (mêmes rééchantillons) et correction de Holm [8] sur les
+  48 tests de F1 macro (<code>scripts/13_compare.py</code>).</li>
+<li><strong>Fidélité</strong> (r = 1, 3 graines) : KS et Wasserstein-1 moyens par variable puis par classe rare (espace normalisé),
+  écart de corrélations ‖corr_synth − corr_réel‖_F moyen par classe, AUC d'un discriminateur LightGBM réel vs
+  synthétique (validation croisée 5 plis, réel apparié en effectif par classe). Référence principale : les lignes
+  rares du train temporel hors sous-ensembles réduits (« réel jamais vu », même période, jamais vues par un
+  générateur) ; le test est rapporté en second (il mêle fidélité et glissement temporel). Plancher : le train réduit
+  lui-même comparé à la même référence.</li>
+<li><strong>Plausibilité</strong> : part des lignes violant au moins une contrainte d'ordre / d'égalité, avant et après
+  post-traitement.</li>
+<li><strong>Mémorisation</strong> (r = 4, 3 graines) : DCR = distance euclidienne (espace normalisé, intra-classe) de chaque ligne
+  synthétique à la plus proche ligne du train réduit, comparée à la DCR de lignes réelles jamais vues ; seuil de
+  quasi-doublon = quantile 5 % des DCR des lignes rares de <strong>validation</strong> ; doublons exacts vs train réduit, train
+  complet et test ; contrôle de non-recouvrement des partitions.</li>
+</ul>
+<h2>5. Résultats</h2>
+<h3>5.1 Baselines</h3>
+<p><strong>Tableau 2 — Baselines : F1 macro test, moyenne de 3 graines [IC 95 % bootstrap]</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Modèle</th>
+<th style="text-align: left;">réel seul</th>
+<th style="text-align: left;">+ SMOTE r = 1</th>
+<th style="text-align: left;">+ SMOTE r = 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">RF</td>
+<td style="text-align: left;">0,796 [0,791 ; 0,800]</td>
+<td style="text-align: left;">0,808 [0,803 ; 0,812]</td>
+<td style="text-align: left;">0,815 [0,811 ; 0,819]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">0,795 [0,790 ; 0,799]</td>
+<td style="text-align: left;">0,814 [0,810 ; 0,818]</td>
+<td style="text-align: left;">0,817 [0,812 ; 0,821]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">0,777 [0,772 ; 0,781]</td>
+<td style="text-align: left;">0,822 [0,819 ; 0,826]</td>
+<td style="text-align: left;">0,832 [0,828 ; 0,836]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">RF</td>
+<td style="text-align: left;">0,837 [0,834 ; 0,841]</td>
+<td style="text-align: left;">0,839 [0,836 ; 0,843]</td>
+<td style="text-align: left;">0,842 [0,838 ; 0,845]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">0,840 [0,835 ; 0,843]</td>
+<td style="text-align: left;">0,840 [0,835 ; 0,843]</td>
+<td style="text-align: left;">0,843 [0,839 ; 0,847]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">0,844 [0,841 ; 0,848]</td>
+<td style="text-align: left;">0,844 [0,841 ; 0,847]</td>
+<td style="text-align: left;">0,835 [0,831 ; 0,838]</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/utility/baselines/summary.csv</code>.</p>
+<p>À N = 50, SMOTE améliore nettement tous les classifieurs (MLP : de 0,777 à 0,832
+avec r = 4, IC disjoints). À N = 200, son apport est nul ou négatif (MLP r = 4 : 0,835 contre
+0,844). La classe Bot a un rappel test nul pour tous les modèles (§6.5), ce qui plafonne le F1 macro.</p>
+<h3>5.2 Générateurs et choix sur la validation</h3>
+<p><strong>Tableau 3 — Générateurs : checkpoint retenu sur la validation et métriques de validation</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Run</th>
+<th style="text-align: right;">Itér. retenue</th>
+<th style="text-align: right;">F1 macro val</th>
+<th style="text-align: right;">Rappel rares val</th>
+<th style="text-align: right;">KS val</th>
+<th style="text-align: right;">W1 val</th>
+<th style="text-align: left;">Temps actif (min)</th>
+<th style="text-align: left;">Machine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">A_N50</td>
+<td style="text-align: right;">20000</td>
+<td style="text-align: right;">0,861</td>
+<td style="text-align: right;">0,750</td>
+<td style="text-align: right;">0,536</td>
+<td style="text-align: right;">0,647</td>
+<td style="text-align: left;">20,7</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N50_l0.1</td>
+<td style="text-align: right;">18000</td>
+<td style="text-align: right;">0,867</td>
+<td style="text-align: right;">0,764</td>
+<td style="text-align: right;">0,533</td>
+<td style="text-align: right;">0,661</td>
+<td style="text-align: left;">33,8</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N50_l1</td>
+<td style="text-align: right;">20000</td>
+<td style="text-align: right;">0,867</td>
+<td style="text-align: right;">0,764</td>
+<td style="text-align: right;">0,535</td>
+<td style="text-align: right;">0,617</td>
+<td style="text-align: left;">28,4</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N50_l10 (λ retenu)</td>
+<td style="text-align: right;">19000</td>
+<td style="text-align: right;">0,877</td>
+<td style="text-align: right;">0,778</td>
+<td style="text-align: right;">0,553</td>
+<td style="text-align: right;">0,650</td>
+<td style="text-align: left;">42,8</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">C_N50</td>
+<td style="text-align: right;">12000</td>
+<td style="text-align: right;">0,875</td>
+<td style="text-align: right;">0,792</td>
+<td style="text-align: right;">0,333</td>
+<td style="text-align: right;">0,293</td>
+<td style="text-align: left;">57,2</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">C_N50_noaux</td>
+<td style="text-align: right;">10000</td>
+<td style="text-align: right;">0,873</td>
+<td style="text-align: right;">0,792</td>
+<td style="text-align: right;">0,331</td>
+<td style="text-align: right;">0,303</td>
+<td style="text-align: left;">49,2</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">C_N50_nobal</td>
+<td style="text-align: right;">20000</td>
+<td style="text-align: right;">0,858</td>
+<td style="text-align: right;">0,750</td>
+<td style="text-align: right;">0,553</td>
+<td style="text-align: right;">0,620</td>
+<td style="text-align: left;">45,2</td>
+<td style="text-align: left;">locale (RTX A2000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">A_N200</td>
+<td style="text-align: right;">13000</td>
+<td style="text-align: right;">0,933</td>
+<td style="text-align: right;">0,875</td>
+<td style="text-align: right;">0,409</td>
+<td style="text-align: right;">0,404</td>
+<td style="text-align: left;">10,4</td>
+<td style="text-align: left;">Kaggle (Tesla T4)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N200_l0.1 (λ retenu)</td>
+<td style="text-align: right;">11000</td>
+<td style="text-align: right;">0,934</td>
+<td style="text-align: right;">0,875</td>
+<td style="text-align: right;">0,431</td>
+<td style="text-align: right;">0,440</td>
+<td style="text-align: left;">13,6</td>
+<td style="text-align: left;">Kaggle (Tesla T4)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N200_l1</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0,933</td>
+<td style="text-align: right;">0,872</td>
+<td style="text-align: right;">0,484</td>
+<td style="text-align: right;">0,494</td>
+<td style="text-align: left;">13,7</td>
+<td style="text-align: left;">Kaggle (Tesla T4)</td>
+</tr>
+<tr>
+<td style="text-align: left;">B_N200_l10</td>
+<td style="text-align: right;">18000</td>
+<td style="text-align: right;">0,933</td>
+<td style="text-align: right;">0,875</td>
+<td style="text-align: right;">0,401</td>
+<td style="text-align: right;">0,375</td>
+<td style="text-align: left;">14,2</td>
+<td style="text-align: left;">Kaggle (Tesla T4)</td>
+</tr>
+<tr>
+<td style="text-align: left;">C_N200</td>
+<td style="text-align: right;">20000</td>
+<td style="text-align: right;">0,934</td>
+<td style="text-align: right;">0,875</td>
+<td style="text-align: right;">0,305</td>
+<td style="text-align: right;">0,257</td>
+<td style="text-align: left;">16,5</td>
+<td style="text-align: left;">Kaggle (Tesla T4)</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/gan/summary.csv</code>, <code>results/gan/lambda_choice.json</code>. KS / W1 : moyennes par variable puis par classe rare, synthétique vs validation réelle.</p>
+<p>Choix de λ (<code>results/gan/lambda_choice.json</code>) : λ = 10 en
+N50 et λ = 0,1 en N200. En N50, les trois λ sont à égalité
+de rang Borda (2,0) car le troisième critère
+(lignes violant au moins une contrainte non entière avant post-traitement) vaut
+1,0 pour tous ; la règle pré-enregistrée départage alors par le F1 de validation.
+Le F1 de validation varie peu entre variantes (0,858 à 0,877 en N50,
+0,933 à 0,934 en N200) : avec 9 exemples de validation par classe rare,
+il discrimine mal les générateurs.</p>
+<p><strong>Ablation de C</strong> : en N50, C réduit le KS de validation de 0,553 (B) à
+0,333 et le W1 de 0,650 à 0,293. Sans tête auxiliaire, les
+valeurs restent au même niveau (0,331 ; 0,303) ; sans tirage
+équilibré, elles reviennent au niveau de B (0,553 ; 0,620).
+<strong>L'amélioration de fidélité est due au tirage équilibré.</strong> En N200, C est aussi le plus fidèle (KS
+0,305, W1 0,257 contre 0,409 et 0,404
+pour A).</p>
+<p><img alt="Ablation de C" src="../results/figures/ablation_C.png" /></p>
+<h3>5.3 Utilité (Q1)</h3>
+<p><strong>Tableau 4 — Utilité : F1 macro test, moyenne de 3 graines [IC 95 % bootstrap]</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Augmentation</th>
+<th style="text-align: left;">LightGBM r = 1</th>
+<th style="text-align: left;">LightGBM r = 4</th>
+<th style="text-align: left;">MLP r = 1</th>
+<th style="text-align: left;">MLP r = 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,795 [0,790 ; 0,799]</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">0,777 [0,772 ; 0,781]</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,814 [0,810 ; 0,818]</td>
+<td style="text-align: left;">0,817 [0,812 ; 0,821]</td>
+<td style="text-align: left;">0,822 [0,819 ; 0,826]</td>
+<td style="text-align: left;">0,832 [0,828 ; 0,836]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,792 [0,788 ; 0,796]</td>
+<td style="text-align: left;">0,786 [0,782 ; 0,791]</td>
+<td style="text-align: left;">0,773 [0,769 ; 0,777]</td>
+<td style="text-align: left;">0,795 [0,791 ; 0,799]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,791 [0,787 ; 0,795]</td>
+<td style="text-align: left;">0,788 [0,783 ; 0,792]</td>
+<td style="text-align: left;">0,784 [0,780 ; 0,789]</td>
+<td style="text-align: left;">0,786 [0,783 ; 0,790]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,808 [0,804 ; 0,812]</td>
+<td style="text-align: left;">0,808 [0,804 ; 0,812]</td>
+<td style="text-align: left;">0,832 [0,828 ; 0,835]</td>
+<td style="text-align: left;">0,837 [0,833 ; 0,840]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,840 [0,835 ; 0,843]</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">0,844 [0,841 ; 0,848]</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,840 [0,835 ; 0,843]</td>
+<td style="text-align: left;">0,843 [0,839 ; 0,847]</td>
+<td style="text-align: left;">0,844 [0,841 ; 0,847]</td>
+<td style="text-align: left;">0,835 [0,831 ; 0,838]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,854 [0,850 ; 0,857]</td>
+<td style="text-align: left;">0,852 [0,849 ; 0,855]</td>
+<td style="text-align: left;">0,845 [0,841 ; 0,849]</td>
+<td style="text-align: left;">0,841 [0,837 ; 0,844]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,855 [0,851 ; 0,858]</td>
+<td style="text-align: left;">0,852 [0,848 ; 0,855]</td>
+<td style="text-align: left;">0,841 [0,837 ; 0,845]</td>
+<td style="text-align: left;">0,836 [0,832 ; 0,839]</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,844 [0,840 ; 0,848]</td>
+<td style="text-align: left;">0,854 [0,850 ; 0,857]</td>
+<td style="text-align: left;">0,845 [0,842 ; 0,848]</td>
+<td style="text-align: left;">0,843 [0,840 ; 0,847]</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/utility/main/summary.csv</code>. Réel seul : sans ajout (colonne r = 1).</p>
+<p><img alt="Utilité" src="../results/figures/utility_f1.png" /></p>
+<p>Comparaisons appariées principales (tableau 5 complet en annexe) :</p>
+<ul>
+<li><strong>N = 50</strong> — C − réel seul : +0,0129 (LightGBM r = 1), +0,0129 (r = 4),
+  +0,0549 (MLP r = 1), +0,0599 (MLP r = 4), tous significatifs après Holm.
+  C − SMOTE : −0,0061 et −0,0093 avec LightGBM (SMOTE meilleur),
+  +0,0093 et +0,0047 avec le MLP (C meilleur). A et B n'apportent pas de gain
+  cohérent : A − réel va de −0,0087 à +0,0182, et C − B vaut
+  +0,0168 à +0,0505.</li>
+<li><strong>N = 200</strong> — avec LightGBM, A et C gagnent sur le réel seul (A − réel : +0,0139 et
+  +0,0126 ; C − réel : +0,0045 et +0,0140), B fait comme A
+  (B − A : +0,0010 et −0,0004, non significatifs) et C bat SMOTE
+  (+0,0045 et +0,0104). Avec le MLP, aucune augmentation ne gagne nettement sur
+  le réel seul (C − réel : +0,0007 et −0,0009, non significatifs ; SMOTE − réel à
+  r = 4 : −0,0092).</li>
+</ul>
+<p><img alt="Différences appariées" src="../results/figures/paired_diff.png" /></p>
+<p>Le tableau 6 localise le gain à N = 50 : il vient surtout de <strong>DoS Slowhttptest</strong> (rappel MLP :
+0,19 avec le réel seul, 0,93 avec SMOTE,
+0,91 avec C, mais 0,56 avec A et
+0,39 avec B) et de PortScan (0,67 →
+0,79 avec SMOTE, 0,79 avec C). À N = 200 avec LightGBM, les gains
+portent sur Web Attack et les DoS lents (F1 par classe dans <code>results/utility/main/summary.csv</code>).</p>
+<p><strong>Tableau 6 — Rappel test par classe rare (r = 4 ; moyenne de 3 graines)</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Modèle</th>
+<th style="text-align: left;">Augm.</th>
+<th style="text-align: left;">DoS GoldenEye</th>
+<th style="text-align: left;">FTP-Patator</th>
+<th style="text-align: left;">DoS slowloris</th>
+<th style="text-align: left;">DoS Slowhttptest</th>
+<th style="text-align: left;">SSH-Patator</th>
+<th style="text-align: left;">PortScan</th>
+<th style="text-align: left;">Bot</th>
+<th style="text-align: left;">Web Attack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,80</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,68</td>
+<td style="text-align: left;">0,19</td>
+<td style="text-align: left;">0,91</td>
+<td style="text-align: left;">0,67</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,82</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,69</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,92</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,64</td>
+<td style="text-align: left;">0,56</td>
+<td style="text-align: left;">0,92</td>
+<td style="text-align: left;">0,69</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,93</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,82</td>
+<td style="text-align: left;">0,89</td>
+<td style="text-align: left;">0,74</td>
+<td style="text-align: left;">0,39</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,69</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,81</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,67</td>
+<td style="text-align: left;">0,91</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,93</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,75</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,76</td>
+<td style="text-align: left;">0,26</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,67</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,88</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,78</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,68</td>
+<td style="text-align: left;">0,75</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,71</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,88</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,83</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,66</td>
+<td style="text-align: left;">0,23</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,64</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,77</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,67</td>
+<td style="text-align: left;">0,29</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,59</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,90</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,72</td>
+<td style="text-align: left;">0,46</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,64</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,88</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,96</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,74</td>
+<td style="text-align: left;">0,83</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,77</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,96</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,75</td>
+<td style="text-align: left;">0,82</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,95</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,76</td>
+<td style="text-align: left;">0,86</td>
+<td style="text-align: left;">0,95</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,90</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,96</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,78</td>
+<td style="text-align: left;">0,87</td>
+<td style="text-align: left;">0,95</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,80</td>
+<td style="text-align: left;">0,90</td>
+<td style="text-align: left;">0,95</td>
+<td style="text-align: left;">0,82</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,91</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">réel seul</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,74</td>
+<td style="text-align: left;">0,90</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,79</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,93</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,70</td>
+<td style="text-align: left;">0,92</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,82</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,92</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">0,91</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,73</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,76</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,93</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">0,86</td>
+<td style="text-align: left;">0,99</td>
+<td style="text-align: left;">0,72</td>
+<td style="text-align: left;">0,91</td>
+<td style="text-align: left;">0,94</td>
+<td style="text-align: left;">0,76</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,93</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,91</td>
+<td style="text-align: left;">1,00</td>
+<td style="text-align: left;">0,70</td>
+<td style="text-align: left;">0,92</td>
+<td style="text-align: left;">0,93</td>
+<td style="text-align: left;">0,81</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,92</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/utility/main/summary.csv</code>.</p>
+<h3>5.4 Fidélité (Q3)</h3>
+<p><strong>Tableau 7 — Fidélité et plausibilité des classes rares (r = 1, moyenne de 3 graines)</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Référence</th>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Données</th>
+<th style="text-align: right;">KS</th>
+<th style="text-align: right;">W1</th>
+<th style="text-align: left;">‖Δcorr‖_F</th>
+<th style="text-align: right;">AUC discr.</th>
+<th style="text-align: left;">Ordre avant → après PP</th>
+<th style="text-align: left;">Égalité après PP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">réel réduit (plancher)</td>
+<td style="text-align: right;">0,076</td>
+<td style="text-align: right;">0,096</td>
+<td style="text-align: left;">4,32</td>
+<td style="text-align: right;">0,549</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: right;">0,117</td>
+<td style="text-align: right;">0,138</td>
+<td style="text-align: left;">7,09</td>
+<td style="text-align: right;">0,714</td>
+<td style="text-align: left;">0,01 → 0,21</td>
+<td style="text-align: left;">0,24</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">0,484</td>
+<td style="text-align: right;">0,558</td>
+<td style="text-align: left;">24,28</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,95 → 0,91</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">0,502</td>
+<td style="text-align: right;">0,582</td>
+<td style="text-align: left;">24,66</td>
+<td style="text-align: right;">0,999</td>
+<td style="text-align: left;">0,63 → 0,52</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">0,239</td>
+<td style="text-align: right;">0,159</td>
+<td style="text-align: left;">9,13</td>
+<td style="text-align: right;">0,999</td>
+<td style="text-align: left;">0,91 → 0,76</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">réel réduit (plancher)</td>
+<td style="text-align: right;">0,041</td>
+<td style="text-align: right;">0,045</td>
+<td style="text-align: left;">3,64</td>
+<td style="text-align: right;">0,513</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: right;">0,059</td>
+<td style="text-align: right;">0,063</td>
+<td style="text-align: left;">4,09</td>
+<td style="text-align: right;">0,753</td>
+<td style="text-align: left;">0,01 → 0,22</td>
+<td style="text-align: left;">0,11</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">0,360</td>
+<td style="text-align: right;">0,342</td>
+<td style="text-align: left;">22,16</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,96 → 0,90</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">0,382</td>
+<td style="text-align: right;">0,371</td>
+<td style="text-align: left;">22,70</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,95 → 0,90</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">réel jamais vu</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">0,217</td>
+<td style="text-align: right;">0,094</td>
+<td style="text-align: left;">7,81</td>
+<td style="text-align: right;">0,999</td>
+<td style="text-align: left;">0,86 → 0,79</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">réel réduit (plancher)</td>
+<td style="text-align: right;">0,211</td>
+<td style="text-align: right;">0,298</td>
+<td style="text-align: left;">12,49</td>
+<td style="text-align: right;">0,753</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: right;">0,238</td>
+<td style="text-align: right;">0,318</td>
+<td style="text-align: left;">14,62</td>
+<td style="text-align: right;">0,859</td>
+<td style="text-align: left;">0,01 → 0,21</td>
+<td style="text-align: left;">0,24</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">0,530</td>
+<td style="text-align: right;">0,626</td>
+<td style="text-align: left;">22,76</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,95 → 0,91</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">0,547</td>
+<td style="text-align: right;">0,636</td>
+<td style="text-align: left;">23,68</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,63 → 0,52</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">0,337</td>
+<td style="text-align: right;">0,334</td>
+<td style="text-align: left;">15,10</td>
+<td style="text-align: right;">0,999</td>
+<td style="text-align: left;">0,91 → 0,76</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">réel réduit (plancher)</td>
+<td style="text-align: right;">0,186</td>
+<td style="text-align: right;">0,255</td>
+<td style="text-align: left;">11,53</td>
+<td style="text-align: right;">0,831</td>
+<td style="text-align: left;">0,00</td>
+<td style="text-align: left;">0,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: right;">0,197</td>
+<td style="text-align: right;">0,263</td>
+<td style="text-align: left;">12,41</td>
+<td style="text-align: right;">0,904</td>
+<td style="text-align: left;">0,01 → 0,22</td>
+<td style="text-align: left;">0,11</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">0,417</td>
+<td style="text-align: right;">0,420</td>
+<td style="text-align: left;">20,79</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,96 → 0,90</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">0,438</td>
+<td style="text-align: right;">0,448</td>
+<td style="text-align: left;">21,15</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">0,95 → 0,90</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+<tr>
+<td style="text-align: left;">test</td>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">0,322</td>
+<td style="text-align: right;">0,273</td>
+<td style="text-align: left;">14,30</td>
+<td style="text-align: right;">0,999</td>
+<td style="text-align: left;">0,86 → 0,79</td>
+<td style="text-align: left;">1,00</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/fidelity/summary.csv</code>, <code>fidelity_runs.csv</code>. Violations : part des lignes violant ≥ 1 contrainte du type ; le réel en viole 0 (catalogue retenu sur le réel). Plancher : train réduit lui-même (non post-traité).</p>
+<p><img alt="Fidélité" src="../results/figures/fidelity.png" /></p>
+<p>Par rapport au réel jamais vu, C est nettement plus proche que A et B (N50 : KS 0,239 contre
+0,484 et 0,502 ; W1 0,159 contre
+0,558 et 0,582 ; écart de corrélations
+9,13 contre 24,28 et
+24,66), mais reste moins fidèle que SMOTE (KS 0,117, W1
+0,138) et loin du plancher réel (0,076 ;
+0,096). Surtout, <strong>le discriminateur sépare parfaitement A, B et C du réel (AUC
+0,999 à 1,000)</strong>, contre 0,714 à
+0,753 pour SMOTE et 0,513 à
+0,549 pour le plancher réel. La référence test donne le même classement, avec des
+KS et W1 plus élevés pour toutes les données (glissement temporel : même le train réduit réel atteint une AUC de
+0,753 à 0,831 contre le test).</p>
+<h3>5.5 Plausibilité (Q2)</h3>
+<p><img alt="Violations" src="../results/figures/violations.png" /></p>
+<p>Les égalités comptables sont violées sur ≈ 100 % des lignes
+synthétiques de A, B et C, avant comme après post-traitement. Pour les contraintes d'ordre, B (N50) est le seul à
+réduire nettement les violations (0,63 avant,
+0,52 après post-traitement, contre
+0,95 → 0,91 pour A) ; en
+N200, le λ retenu est plus faible et B ne fait pas mieux que A (0,95 →
+0,90). C, bien que pénalisé avec le même λ, viole davantage les ordres
+que B (0,91 → 0,76 en
+N50). <strong>Une meilleure plausibilité d'ordre (B) ne s'accompagne d'aucun gain d'utilité ; la variante la plus utile (C)
+est moins plausible que B.</strong> Fait notable, le post-traitement <em>crée</em> des violations d'ordre pour SMOTE
+(0,01 → 0,21 en
+N50) : arrondir indépendamment des entiers interpolés casse des relations comme moyenne ≤ max.</p>
+<h3>5.6 Mémorisation (Q4)</h3>
+<p><strong>Tableau 8 — Mémorisation (DCR intra-classe vers le train réduit)</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Données</th>
+<th style="text-align: left;">DCR médiane synth.</th>
+<th style="text-align: left;">DCR médiane réel jamais vu</th>
+<th style="text-align: left;">Rapport</th>
+<th style="text-align: right;">Quasi-doublons synth.</th>
+<th style="text-align: right;">Quasi-doublons réel</th>
+<th style="text-align: left;">Doublons exacts (train / test)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,0259</td>
+<td style="text-align: left;">0,0849</td>
+<td style="text-align: left;">0,31</td>
+<td style="text-align: right;">0,092</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">5,4240</td>
+<td style="text-align: left;">0,0849</td>
+<td style="text-align: left;">63,87</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">5,6219</td>
+<td style="text-align: left;">0,0849</td>
+<td style="text-align: left;">66,20</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,3169</td>
+<td style="text-align: left;">0,0849</td>
+<td style="text-align: left;">3,73</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">SMOTE</td>
+<td style="text-align: left;">0,0117</td>
+<td style="text-align: left;">0,0442</td>
+<td style="text-align: left;">0,27</td>
+<td style="text-align: right;">0,095</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">3,7273</td>
+<td style="text-align: left;">0,0442</td>
+<td style="text-align: left;">84,41</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">3,9125</td>
+<td style="text-align: left;">0,0442</td>
+<td style="text-align: left;">88,60</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">0,4082</td>
+<td style="text-align: left;">0,0442</td>
+<td style="text-align: left;">9,24</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: right;">0,100</td>
+<td style="text-align: left;">0,000 / 0,000</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/memorization/summary.csv</code>, <code>thresholds.json</code>. r = 4, 3 graines. Seuils de quasi-doublon (quantile 5 % des DCR de validation) : N = 50 : 1,76e-04 ; N = 200 : 6,55e-05.</p>
+<p><img alt="DCR" src="../results/figures/dcr_ecdf.png" /></p>
+<p>Aucun générateur ne copie ses exemples : 0 doublon exact (train réduit, train complet, test) et 0 quasi-doublon
+sous le seuil fixé sur la validation, contre 0,100 pour du réel jamais vu. La DCR médiane
+de A et B est 64 à 89 fois celle du réel jamais vu, celle
+de C 3,7 à 9,2 fois : les GAN produisent des lignes <em>hors</em>
+de la variété réelle plutôt que des copies. SMOTE, à l'inverse, est plus proche du train que du réel frais (rapport
+0,27 à 0,31), ce qui est attendu d'une interpolation.
+Contrôle des partitions (<code>results/memorization/split_overlap.json</code>) : aucun identifiant commun ; une seule ligne du
+test (BENIGN) est identique à une ligne du train sur les variables retenues (les deux diffèrent sur des variables
+écartées), 21 à 6 décimales près.</p>
+<h2>6. Analyse des échecs</h2>
+<h3>6.1 Les égalités ne sont jamais apprises</h3>
+<p>Les égalités relient des variables par des produits et quotients (débit = octets / durée) sur des échelles
+log-transformées ; un MLP qui génère chaque variable « presque juste » viole l'égalité dès que l'écart dépasse la
+tolérance (1 unité + 1 % de la valeur). Une pénalité moyenne, en concurrence avec la perte adversariale, ne suffit
+pas ; il faudrait <strong>générer les variables dérivées par calcul</strong> (n'en générer que les composantes) ou projeter sur
+les contraintes, ce que nous n'avons pas fait pour garder le post-traitement minimal et identique.</p>
+<h3>6.2 Plausibilité et utilité sont découplées</h3>
+<p>B améliore les ordres sans améliorer l'utilité ; C est plus utile et moins plausible que B. Le critère de sélection
+de λ incluait un taux de violation saturé (1,0 pour tous les runs, à cause des
+égalités) : la règle s'est réduite au F1 de validation. Une mesure graduée (taux de cellules violées) aurait été
+plus informative ; nous la rapportons mais ne l'avons pas substituée a posteriori.</p>
+<h3>6.3 Des flux « utiles » mais détectables</h3>
+<p>Avec une AUC du discriminateur de 0,999, les lignes de C sont trivialement reconnaissables, et
+pourtant elles aident autant que SMOTE à N = 50. L'utilité mesure ici surtout un effet de <strong>rééquilibrage et de
+régularisation</strong> des frontières de décision dans les classes sous-représentées, pas une imitation fine des flux.
+DoS Slowhttptest l'illustre : son rappel (MLP, N = 50) passe de 0,19 à
+0,93 avec SMOTE et 0,91 avec C, alors qu'A et B, aussi
+nombreux mais beaucoup moins fidèles, s'arrêtent à 0,56 et
+0,39.</p>
+<h3>6.4 À N = 200, un gain LightGBM sans lien avec la fidélité</h3>
+<p>Avec LightGBM, A et B (peu fidèles) gagnent autant que C à N = 200, alors que SMOTE n'aide pas et qu'aucune
+augmentation n'aide le MLP. Nous n'avons pas d'explication établie ; l'hypothèse la plus simple est un effet de
+régularisation sur les classes Web Attack et DoS lents (lignes synthétiques éloignées qui élargissent les régions de
+décision). L'effet dépend du classifieur et ne doit pas être lu comme une preuve de qualité des données.</p>
+<h3>6.5 Bot : un échec indépendant de l'augmentation</h3>
+<p>Le rappel test de Bot est nul pour toutes les configurations. Les 422 flux Bot du test (11 h 20 – 12 h 59) sont
+quasi vides (longueur totale avant médiane 0 octet, contre 207 dans le train) et leur plus proche voisin dans le
+train réduit est BENIGN dans les 422 cas (<code>results/diagnostics/bot_shift.md</code>). C'est un glissement temporel doublé
+d'un problème d'étiquetage connu de CIC-IDS2017 [2] ; aucune augmentation fondée sur le train ne peut le corriger.
+La partition n'a pas été modifiée.</p>
+<h3>6.6 Validation trop petite pour sélectionner</h3>
+<p>Avec 9 exemples par classe rare (N50), le F1 de validation ne varie que de 0,858 à
+0,877 entre générateurs très différents ; la sélection repose donc surtout sur la fidélité de
+validation. La validation PortScan est par ailleurs une seule minute dense (537 flux avant réduction).</p>
+<h2>7. Limites et menaces à la validité</h2>
+<ul>
+<li><strong>Une seule graine par générateur</strong> : les IC bootstrap ne couvrent que l'aléa du test (et des 3 graines de
+  classifieur), pas celui de l'entraînement du GAN ; des écarts de l'ordre de 0,005
+  (C − SMOTE, MLP r = 4) sont donc fragiles malgré leur significativité nominale.</li>
+<li><strong>Ablation convolutive 8×8 non réalisée</strong> (temps) : la représentation 8×8 n'a pas été évaluée comme architecture.</li>
+<li><strong>Fidélité marginale et par paires seulement</strong> ; pas de métrique de structure multivariée au-delà des corrélations
+  et du discriminateur.</li>
+<li><strong>Généralisation</strong> : un seul jeu de données, deux classifieurs d'évaluation, deux tailles de régime réduit.</li>
+<li><strong>Environnement</strong> : <code>pandas</code> est passé de <code>3.1.2</code> à <code>3.0.2</code> en cours de projet (blocage par Windows Smart App
+  Control) ; trois exécutions refaites ont donné des prédictions identiques.</li>
+</ul>
+<h2>8. Conclusion</h2>
+<p>Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est utile que si le conditionnement est
+renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE (meilleur avec un MLP, moins bon
+avec LightGBM), sans mémorisation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
+égalités et n'apporte pas d'utilité ; la tête AC-GAN n'apporte rien. Aucun générateur ne produit des flux
+indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus simple ; un GAN ne se justifie que s'il
+apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les
+variables dérivées par construction.</p>
+<h2>Déclarations</h2>
+<ul>
+<li><strong>Usage du test.</strong> Lors du diagnostic d'une divergence de LightGBM (Jour 1), la répartition des prédictions sur le
+  test a été affichée. Le correctif (<code>min_sum_hessian_in_leaf = 1e-2</code>, <code>reg_lambda = 1</code>) a été choisi sur un critère
+  de convergence (exactitude d'entraînement), mais le test a été regardé ; nous le déclarons. Aucune autre lecture du
+  test n'a précédé l'évaluation finale.</li>
+<li><strong>Analyses a posteriori.</strong> Le diagnostic Bot et l'explication par classe (§5.3, §6) sont descriptifs.</li>
+<li><strong>Calcul</strong> (<code>results/compute.md</code>) : GPU local RTX A2000 (N50), 16 636 s d'entraînement actif retenu ; Kaggle Tesla
+  T4 (N200, privé), 6 389 s utilisées et 9 758 s non utilisées (un bundle obsolète, un post-traitement périmé, un
+  lancement arrêté par le contrôle d'empreinte du code) ; CPU local pour les grilles d'utilité, 8 461 s. Les runs
+  locaux v1 archivés (<code>results/gan/archive_v1/</code>) ne sont pas comptés.</li>
+<li><strong>Outils.</strong> Le code de ce projet a été développé avec l'assistance de <strong>Claude Code (Anthropic)</strong> ; les choix
+  expérimentaux ont été validés par le groupe et tous les chiffres proviennent des fichiers de résultats produits par
+  le code.</li>
+<li><strong>Données.</strong> CIC-IDS2017 contient des adresses IP ; elles ne sont ni utilisées comme variables ni publiées. Les
+  données synthétiques et les poids sont décrits dans <code>DATA_CARD.md</code>.</li>
+</ul>
+<h2>Références</h2>
+<p>[1] I. Sharafaldin, A. H. Lashkari, A. A. Ghorbani. <em>Toward Generating a New Intrusion Detection Dataset and
+Intrusion Traffic Characterization.</em> ICISSP 2018.
+[2] G. Engelen, V. Rimmer, W. Joosen. <em>Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study.</em>
+IEEE SPW 2021.
+[3] N. V. Chawla, K. W. Bowyer, L. O. Hall, W. P. Kegelmeyer. <em>SMOTE: Synthetic Minority Over-sampling Technique.</em>
+JAIR 16, 2002.
+[4] M. Arjovsky, S. Chintala, L. Bottou. <em>Wasserstein GAN.</em> ICML 2017.
+[5] I. Gulrajani, F. Ahmed, M. Arjovsky, V. Dumoulin, A. Courville. <em>Improved Training of Wasserstein GANs.</em>
+NeurIPS 2017.
+[6] A. Odena, C. Olah, J. Shlens. <em>Conditional Image Synthesis with Auxiliary Classifier GANs.</em> ICML 2017.
+[7] L. Xu, M. Skoularidou, A. Cuesta-Infante, K. Veeramachaneni. <em>Modeling Tabular Data using Conditional GAN.</em>
+NeurIPS 2019.
+[8] S. Holm. <em>A Simple Sequentially Rejective Multiple Test Procedure.</em> Scandinavian Journal of Statistics 6, 1979.</p>
+<h2>Annexe — Comparaisons appariées complètes</h2>
+<p><strong>Tableau 5 — Comparaisons appariées (test réel, bootstrap apparié n = 1000, Holm sur 48 tests)</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Régime</th>
+<th style="text-align: left;">Modèle</th>
+<th style="text-align: right;">r</th>
+<th style="text-align: left;">Comparaison</th>
+<th style="text-align: left;">Δ F1 macro [IC 95 %]</th>
+<th style="text-align: right;">p Holm</th>
+<th style="text-align: left;">Δ rappel rares</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0129 [+0,0088 ; +0,0170]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0258</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">−0,0061 [−0,0085 ; −0,0035]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0117</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0168 [+0,0139 ; +0,0197]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0322</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,0012 [−0,0034 ; +0,0009]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0073</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,0027 [−0,0056 ; +0,0000]</td>
+<td style="text-align: right;">0,572</td>
+<td style="text-align: left;">+0,0010</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,0190 [+0,0155 ; +0,0223]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0375</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0129 [+0,0091 ; +0,0164]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0235</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">−0,0093 [−0,0127 ; −0,0059]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0369</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0203 [+0,0174 ; +0,0231]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0330</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">+0,0013 [−0,0005 ; +0,0031]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0055</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,0087 [−0,0120 ; −0,0054]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0040</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,0222 [+0,0177 ; +0,0262]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0604</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0549 [+0,0521 ; +0,0579]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0993</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0093 [+0,0078 ; +0,0107]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0199</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0472 [+0,0443 ; +0,0503]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0858</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">+0,0112 [+0,0096 ; +0,0131]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0162</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,0035 [−0,0055 ; −0,0017]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0027</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,0456 [+0,0435 ; +0,0476]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0794</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0599 [+0,0571 ; +0,0627]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,1074</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0047 [+0,0034 ; +0,0061]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0063</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0505 [+0,0482 ; +0,0529]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0821</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,0088 [−0,0109 ; −0,0065]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0196</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">+0,0182 [+0,0149 ; +0,0215]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0449</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 50</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,0552 [+0,0524 ; +0,0582]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,1137</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0045 [+0,0021 ; +0,0068]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0132</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0045 [+0,0019 ; +0,0068]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0085</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">−0,0105 [−0,0127 ; −0,0081]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0020</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">+0,0010 [−0,0005 ; +0,0024]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">+0,0028</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">+0,0139 [+0,0116 ; +0,0163]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0124</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">−0,0000 [−0,0019 ; +0,0019]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">+0,0047</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0140 [+0,0112 ; +0,0166]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0200</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0104 [+0,0081 ; +0,0128]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0175</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0017 [+0,0002 ; +0,0031]</td>
+<td style="text-align: right;">0,312</td>
+<td style="text-align: left;">+0,0072</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,0004 [−0,0016 ; +0,0009]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">+0,0023</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">+0,0126 [+0,0106 ; +0,0148]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0105</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,0035 [+0,0016 ; +0,0055]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0025</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,0007 [−0,0003 ; +0,0017]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0056</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0009 [−0,0001 ; +0,0018]</td>
+<td style="text-align: right;">0,680</td>
+<td style="text-align: left;">−0,0002</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0036 [+0,0022 ; +0,0049]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0095</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,0037 [−0,0046 ; −0,0029]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0120</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">+0,0008 [−0,0006 ; +0,0024]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0032</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">−0,0001 [−0,0011 ; +0,0009]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0054</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">−0,0009 [−0,0023 ; +0,0007]</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,0046</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,0083 [+0,0067 ; +0,0100]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0063</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,0078 [+0,0058 ; +0,0097]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0099</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,0052 [−0,0061 ; −0,0042]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0099</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,0034 [−0,0046 ; −0,0022]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,0046</td>
+</tr>
+<tr>
+<td style="text-align: left;">N = 200</td>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">−0,0092 [−0,0105 ; −0,0079]</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,0017</td>
+</tr>
+</tbody>
+</table>
+<p>Source : <code>results/utility/main/paired.csv</code> (scripts/13_compare.py).</p></body></html>

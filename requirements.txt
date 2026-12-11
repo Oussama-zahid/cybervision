@@ -69,3 +69,4 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 webencodings==0.6.1
+markdown==3.11.4
