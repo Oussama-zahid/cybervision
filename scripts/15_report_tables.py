@@ -120,9 +120,9 @@ def t_paired() -> None:
         rows.append({"Régime": REG[r.regime], "Modèle": MOD[r.model], "r": int(r.ratio),
                      "Comparaison": f"{AUG[r.a]} − {AUG[r.b]}",
                      "Δ F1 macro [IC 95 %]": f"{r.f1_macro_diff:+.4f} [{r.f1_macro_ci_lo:+.4f} ; {r.f1_macro_ci_hi:+.4f}]"
-                     .replace(".", ","),
+                     .replace(".", ",").replace("-", "−"),
                      "p Holm": fr(r.f1_macro_p_holm),
-                     "Δ rappel rares": f"{r.recall_rare_diff:+.4f}".replace(".", ",")})
+                     "Δ rappel rares": f"{r.recall_rare_diff:+.4f}".replace(".", ",").replace("-", "−")})
     write("t5_paired", "Tableau 5 — Comparaisons appariées (test réel, bootstrap apparié n = 1000, Holm sur 48 tests)",
           pd.DataFrame(rows), "Source : `results/utility/main/paired.csv` (scripts/13_compare.py).")
 
