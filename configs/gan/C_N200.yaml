@@ -1,0 +1,13 @@
+base: base.yaml
+name: C_N200
+variant: C
+regime: reduced_N200
+# C = B(lambda retenu sur la validation N200 : 0.1, results/gan/lambda_choice.json)
+#     + tirage équilibré des classes + tête auxiliaire AC-GAN (poids fixé a priori : 1.0)
+# Ablations (noaux, nobal) faites en N50 seulement (budget), cf. PLAN.md Jour 3.
+plaus:
+  lambda: 0.1
+train:
+  sampler: balanced
+aux:
+  weight: 1.0
