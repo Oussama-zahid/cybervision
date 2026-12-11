@@ -153,3 +153,40 @@ puis **re-sélection des checkpoints N = 50 sans ré-entraînement** avec ce pos
   (ralentis par des calculs CPU simultanés).
 - Kaggle (T4) : A/B N200 4978 s (kernel v5) ; C_N200 1411 s (kernel v7) ; kernel v6 arrêté par le contrôle
   d'empreinte (≈ 1 min).
+
+---
+## Jour 4 — bilan (2026-12-11)
+
+### Fait
+- Grille d'utilité N200 terminée ; comparaisons appariées (`scripts/13_compare.py`, `results/utility/main/paired.*`).
+- Figures finales (`scripts/14_figures.py`, `results/figures/*.png`) et tableaux t1–t8 (`report/tables/`).
+- Registre de calcul (`scripts/16_compute_log.py`, `results/compute.*`).
+- Article (`report/article_src.md` → `report/article.md`, `.html`, `.pdf`) : tout nombre de résultat est un
+  espace réservé résolu depuis `results/` à la construction (`scripts/17_build_article.py`, 141 références) ;
+  les nombres restants saisis à la main sont contrôlés contre un corpus restreint (`scripts/18_check_numbers.py` :
+  53 nombres, 0 non retrouvé ; taux de fausse correspondance du corpus mesuré et affiché).
+- DATA_CARD.md et README.md finaux (reproduction étapes 01 à 18, Kaggle, déclaration Claude Code).
+- Vérification sur clone propre (`_repro/`, ignoré par git) — voir README « Vérification sur copie propre ».
+
+### Résultats de la vérification de reproduction
+- Premier rejeu : partitions différentes (comptes de dédoublonnage / conflits). Cause : l'analyseur de flottants
+  par défaut de pandas 3.0.2 diffère au dernier bit de celui de 3.1.2 sur le CSV du lundi (erreur relative ≈ 1e-15).
+  Correctif : `float_precision="round_trip"` dans `src/data/ingest.py` → étapes 01–05 identiques octet pour octet
+  aux fichiers versionnés ; 49 tests passent.
+- Sous-ensemble de la grille d'utilité (N50, LightGBM, sans augmentation / SMOTE, 3 graines) : métriques identiques.
+- C_N50 régénéré : contenu identique, SHA256 du parquet différent uniquement à cause de la version de pandas écrite
+  dans les métadonnées → ajout de `content_sha256` (valeurs seules) dans `data/synthetic/*/*_meta.json` ;
+  contenu vérifié identique sur les 6 fichiers C_N50 du clone.
+- L'étape 16 réécrivait `results/compute.*` sans les journaux Kaggle (non versionnés) → elle refuse désormais
+  d'écraser le registre. Étapes 15, 17, 18 dans le clone : `report/` identique, 0 nombre non retrouvé.
+
+### Problèmes / décisions
+- Ablation convolutive 8×8 non faite (temps) — déclarée dans l'article, aucun chiffre.
+- Export PDF : Edge headless n'écrivait rien avec `--headless` ; corrigé avec `--headless=new` (profil isolé dans
+  `runs/edge_profile`).
+- Erreur de manipulation : une redirection de journaux vers `/tmp_*.log` (racine de l'installation Git, hors projet)
+  a été refusée par les permissions ; aucun fichier créé ; relancé avec les journaux dans `_repro/repro_logs/`.
+
+### Temps GPU consommé
+- Aucun entraînement le Jour 4 (régénération des données synthétiques et évaluations sur CPU). Total du projet :
+  `results/compute.md`.
