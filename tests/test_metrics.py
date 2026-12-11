@@ -34,3 +34,27 @@ def test_smote_quantity_and_real_rows_untouched() -> None:
     assert np.array_equal(Zr[:600], Z)
     assert target_counts(y, [1, 2], 4) == {1: 200, 2: 200}
     assert (yr == 1).sum() == 250 and (yr == 2).sum() == 250 and (yr == 0).sum() == 500
+
+
+def test_paired_bootstrap_identical_is_zero() -> None:
+    from src.eval.metrics import paired_bootstrap_diff
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 3, 300)
+    p = np.where(rng.random(300) < 0.8, y, (y + 1) % 3)
+    r = paired_bootstrap_diff(y, [p], [p.copy()], 3, [1, 2], 200, 0.05, 0)
+    assert r["f1_macro"]["diff"] == 0 and r["f1_macro"]["ci_lo"] == 0 and r["f1_macro"]["ci_hi"] == 0
+
+
+def test_paired_bootstrap_detects_better_model() -> None:
+    from src.eval.metrics import paired_bootstrap_diff
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 3, 2000)
+    good = np.where(rng.random(2000) < 0.95, y, (y + 1) % 3)
+    bad = np.where(rng.random(2000) < 0.70, y, (y + 1) % 3)
+    r = paired_bootstrap_diff(y, [good], [bad], 3, [1, 2], 300, 0.05, 0)["f1_macro"]
+    assert r["diff"] > 0 and r["ci_lo"] > 0 and r["p_boot"] < 0.01
+
+
+def test_holm() -> None:
+    from src.eval.metrics import holm
+    assert np.allclose(holm(np.array([0.01, 0.04, 0.03])), [0.03, 0.06, 0.06])
