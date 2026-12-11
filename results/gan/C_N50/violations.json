@@ -1,0 +1,38 @@
+{
+  "before": {
+    "rows_any[nonneg]": 0.99875,
+    "rows_any[integer]": 1.0,
+    "rows_any[binary]": 1.0,
+    "rows_any[in_set]": 1.0,
+    "rows_any[bound]": 0.0,
+    "rows_any[order]": 0.905,
+    "rows_any[equality]": 1.0,
+    "rows_any[all]": 1.0,
+    "rows_any[all_but_integer]": 1.0,
+    "cell_rate[all_but_integer]": 0.285625
+  },
+  "after": {
+    "rows_any[nonneg]": 0.0,
+    "rows_any[integer]": 0.0,
+    "rows_any[binary]": 0.0,
+    "rows_any[in_set]": 0.0,
+    "rows_any[bound]": 0.0,
+    "rows_any[order]": 0.740625,
+    "rows_any[equality]": 1.0,
+    "rows_any[all]": 1.0,
+    "rows_any[all_but_integer]": 1.0,
+    "cell_rate[all_but_integer]": 0.059389204545454544
+  },
+  "real_train_reference": {
+    "rows_any[nonneg]": 0.0,
+    "rows_any[integer]": 0.0,
+    "rows_any[binary]": 0.0,
+    "rows_any[in_set]": 0.0,
+    "rows_any[bound]": 0.0,
+    "rows_any[order]": 0.0,
+    "rows_any[equality]": 0.0,
+    "rows_any[all]": 0.0,
+    "rows_any[all_but_integer]": 0.0,
+    "cell_rate[all_but_integer]": 0.0
+  }
+}

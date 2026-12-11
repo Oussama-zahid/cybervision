@@ -1,0 +1,67 @@
+{
+  "name": "C_N50",
+  "variant": "C",
+  "regime": "reduced_N50",
+  "selected_iter": 12000,
+  "selection_rule": "Borda(F1 val desc, (KS+W1)/2 val asc)",
+  "val_f1_macro": 0.8751286719472613,
+  "val_recall_rare": 0.7916666666666666,
+  "val_ks_rare": 0.33258123689727465,
+  "val_w1_rare": 0.2931113547017834,
+  "val_fid_rare": 0.31284629579952905,
+  "viol_before": 1.0,
+  "viol_after": 1.0,
+  "train_info": {
+    "seconds": 3434.2408151626587,
+    "iters": 20000,
+    "device": "cuda"
+  },
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0002,
+      "lr_d": 0.0002,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "balanced",
+      "grad_clip": 10.0,
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 10.0
+    },
+    "aux": {
+      "weight": 1.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "C_N50",
+    "variant": "C",
+    "regime": "reduced_N50"
+  }
+}
