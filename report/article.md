@@ -370,7 +370,7 @@ Par rapport au réel jamais vu, C est nettement plus proche que A et B (N50 : KS
 0,999 à 1,000)**, contre 0,714 à
 0,753 pour SMOTE et 0,513 à
 0,549 pour le plancher réel. La référence test donne le même classement, avec des
-valeurs toutes plus élevées (glissement temporel : même le train réduit réel atteint une AUC de
+KS et W1 plus élevés pour toutes les données (glissement temporel : même le train réduit réel atteint une AUC de
 0,753 à 0,831 contre le test).
 
 ### 5.5 Plausibilité (Q2)

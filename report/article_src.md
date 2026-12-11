@@ -258,7 +258,7 @@ Par rapport au réel jamais vu, C est nettement plus proche que A et B (N50 : KS
 {{f:heldout|N50|C|disc_auc}} à {{f:heldout|N200|A|disc_auc}})**, contre {{f:heldout|N50|smote|disc_auc}} à
 {{f:heldout|N200|smote|disc_auc}} pour SMOTE et {{f:heldout|N200|real_reduced|disc_auc}} à
 {{f:heldout|N50|real_reduced|disc_auc}} pour le plancher réel. La référence test donne le même classement, avec des
-valeurs toutes plus élevées (glissement temporel : même le train réduit réel atteint une AUC de
+KS et W1 plus élevés pour toutes les données (glissement temporel : même le train réduit réel atteint une AUC de
 {{f:test|N50|real_reduced|disc_auc}} à {{f:test|N200|real_reduced|disc_auc}} contre le test).
 
 ### 5.5 Plausibilité (Q2)
