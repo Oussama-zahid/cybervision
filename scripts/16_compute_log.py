@@ -43,7 +43,10 @@ def main() -> None:
     rows = [{"poste": "GPU local RTX A2000", "lot": r.run, "code": "", "jobs": r.run,
              "secondes": round(r.active_train_seconds), "utilisé": "oui"} for _, r in g.iterrows()
             if "N200" not in r.run]
-    rows += kaggle_rows()
+    kag = kaggle_rows()
+    if not kag:  # journaux Kaggle non versionnés : ne pas écraser le registre existant
+        sys.exit("kaggle/out/ absent : registre results/compute.* conservé tel quel")
+    rows += kag
     for name in ("baselines", "main"):
         u = pd.read_csv(ROOT / "results" / "utility" / name / "runs.csv")
         new = u if name == "baselines" else u[u.augmenter.isin(["A", "B", "C"])]
