@@ -4,15 +4,18 @@ Pour chaque ratio r et graine s : r × n_train(c) lignes par classe rare c (mêm
 graine de génération = 1000 + s. Espace brut post-traité + label, une ligne par flux synthétique.
 Usage : python scripts/10_generate_synthetic.py --run B_N50_l10 [--ratios 1 4] [--seeds 0 1 2]
 Sorties : data/synthetic/<variante>/<régime>/<run>_r<r>_s<s>.parquet + <run>_meta.json
+(sha256 = fichier ; content_sha256 = contenu seul, stable d'une version de pandas à l'autre)
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -23,6 +26,13 @@ from src.eval.synthetic import synthetic_path  # noqa: E402
 from src.eval.postprocess import postprocess, to_raw, violation_summary  # noqa: E402
 from src.models.train import build_models, generate  # noqa: E402
 from src.utils import ROOT, load_config, load_run_config, sha256_file, write_json  # noqa: E402
+
+
+def content_sha256(df: pd.DataFrame) -> str:
+    """Empreinte du contenu (valeurs et colonnes), indépendante des métadonnées parquet (version de pandas)."""
+    h = hashlib.sha256("|".join(df.columns).encode())
+    h.update(pd.util.hash_pandas_object(df, index=False).to_numpy().tobytes())
+    return h.hexdigest()
 
 
 def main() -> None:
@@ -55,7 +65,7 @@ def main() -> None:
             out.parent.mkdir(parents=True, exist_ok=True)
             df.to_parquet(out, index=False)
             files[out.name] = {"n": len(df), "ratio": r, "seed": s, "generation_seed": 1000 + s,
-                               "sha256": sha256_file(out), "violations": viol}
+                               "sha256": sha256_file(out), "content_sha256": content_sha256(df), "violations": viol}
     sel = json.loads((ROOT / "results" / "gan" / args.run / "selected.json").read_text(encoding="utf-8"))
     write_json({"run": args.run, "variant": cfg["variant"], "regime": cfg["regime"],
                 "generator_weights": str(gpath.relative_to(ROOT)), "generator_sha256": sha256_file(gpath),
