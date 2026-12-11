@@ -31,6 +31,7 @@ def main() -> None:
     ap.add_argument("--out", default="results/utility/baselines")
     ap.add_argument("--models", nargs="*", default=None)
     ap.add_argument("--regimes", nargs="*", default=None, help="sous-ensemble des régimes de la config")
+    ap.add_argument("--pred-dir", default="runs/utility_preds", help="dossier des prédictions sauvegardées")
     args = ap.parse_args()
 
     cfg, dcfg = load_run_config(args.config), load_config()
@@ -38,7 +39,7 @@ def main() -> None:
     classes = meta["classes"]
     rare = [classes.index(c) for c in dcfg["reduced"]["rare_classes"]]
     out = ROOT / args.out
-    pred_dir = ROOT / "runs" / "utility_preds"
+    pred_dir = ROOT / args.pred_dir
     pred_dir.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     runs_csv = out / "runs.csv"
