@@ -74,3 +74,22 @@ Points 1 et 2 du bilan J1 validés (prétraitement ajusté sur N50 ; validation 
 5. Mémorisation : DCR vs réel-test→réel-train, quasi-doublons (seuil fixé sur la validation), doublons exacts,
    contrôle test ∉ train.
 6. Ablation convolutive 8×8 vs MLP (même budget) si le temps le permet (priorité basse).
+
+Écarts au plan du Jour 3 (déclarés) : la référence réelle principale de la DCR et de la fidélité est le train
+temporel hors sous-ensembles réduits (« heldout », jamais vu par aucun générateur) plutôt que le test, pour ne pas
+confondre fidélité et glissement temporel ; le test est rapporté en second. Fidélité à r = 1, mémorisation à r = 4.
+
+---
+## Jour 4 — plan détaillé (2026-12-11)
+1. Terminer la grille d'utilité N200 (interrompue par la veille du portable, puis par Smart App Control :
+   pandas 3.1.2 -> 3.0.2, prédictions vérifiées identiques) ; comparaisons appariées pré-spécifiées
+   (scripts/13_compare.py : bootstrap apparié + Holm).
+2. Figures finales (scripts/14_figures.py) et tableaux, tous issus de results/.
+3. Bilan du Jour 3 dans JOURNAL.md.
+4. Ablation convolutive 8×8 : abandonnée faute de temps (déclarée dans le rapport, pas de chiffre).
+5. Article scientifique (report/article.md) : introduction, données et partition, contraintes, méthodes A/B/C,
+   protocole d'évaluation, résultats (utilité, fidélité, plausibilité, mémorisation), analyse des échecs, limites,
+   déclarations (utilisation du test lors du diagnostic LightGBM, Bot, Smart App Control, temps GPU).
+6. DATA_CARD.md (données synthétiques, poids des générateurs), README.md (reproduction complète 01 -> 14,
+   déclaration Claude Code), vérification « chaque nombre du rapport provient d'un fichier ».
+7. Vérification finale de reproduction sur copie propre (git clone) : tests + régénération d'un sous-ensemble.
