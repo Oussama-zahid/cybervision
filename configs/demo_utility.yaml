@@ -1,0 +1,9 @@
+# Démonstration (soutenance) : sous-ensemble de la grille d'utilité principale, MÊME protocole.
+# N50, LightGBM (insensible aux écarts d'un bit, contrairement au MLP), graine 0, r = 4 : réel seul vs + SMOTE vs + C. Sorties dans runs/demo/ (non versionné).
+base: utility.yaml
+seeds: [0]
+regimes: [reduced_N50]
+ratios: [4]
+augmenters: [none, smote, C]
+models: [lgbm]
+reuse: null

@@ -61,6 +61,14 @@ Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`,
 
 Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
 
+### Démonstration courte (soutenance, ≈ 3 min)
+
+`python scripts/demo.py --pause` (Entrée entre les étapes ; `--skip-tests` pour gagner 10 s) : tests, effectifs du
+régime N50, mini-entraînement WGAN-GP de la variante C (300 itérations, GPU), génération + post-traitement commun
+(mini-générateur vs générateur livré : KS, W1, violations), utilité sur le test réel (réel seul / + SMOTE / + C,
+LightGBM, graine 0, r = 4) comparée ligne à ligne à `results/utility/main/runs.csv`, puis reconstruction de
+l'article et contrôle des nombres. Sorties dans `runs/demo/` uniquement. Prérequis : étapes 01 à 10 déjà faites.
+
 ### Vérification sur copie propre
 
 Un clone neuf du dépôt (`_repro/`, ignoré par git), avec les CSV bruts, a été rejoué : les étapes 01 à 05 redonnent
