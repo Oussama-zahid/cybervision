@@ -1355,7 +1355,11 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
   et du discriminateur.</li>
 <li><strong>Généralisation</strong> : un seul jeu de données, deux classifieurs d'évaluation, deux tailles de régime réduit.</li>
 <li><strong>Environnement</strong> : <code>pandas</code> est passé de <code>3.1.2</code> à <code>3.0.2</code> en cours de projet (blocage par Windows Smart App
-  Control) ; trois exécutions refaites ont donné des prédictions identiques.</li>
+  Control) ; trois exécutions refaites ont donné des prédictions identiques. Un rejeu sur clone propre a révélé que
+  l'analyseur de flottants par défaut de pandas pouvait différer au dernier bit d'une version à l'autre et changer
+  les dédoublonnages ; la lecture exacte (<code>round_trip</code>) rétablit des partitions identiques octet pour octet. Les
+  données synthétiques régénérées ont un contenu identique ; seule l'empreinte du fichier parquet varie (version de
+  pandas inscrite dans ses métadonnées).</li>
 </ul>
 <h2>8. Conclusion</h2>
 <p>Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est utile que si le conditionnement est

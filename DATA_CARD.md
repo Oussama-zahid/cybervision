@@ -58,7 +58,9 @@ Les données brutes (avec IP de la plateforme de test du CIC) ne sont pas versio
   SMOTE). Chaque dossier contient `<run>_meta.json` (versionné) : configuration, itération retenue, SHA256 des poids
   et de chaque fichier, taux de violation des contraintes avant/après post-traitement.
 - **Production** : `python scripts/10_generate_synthetic.py --run <run>` (à partir de `runs/gan/<run>/G_selected.pt`).
-  Les fichiers parquet ne sont pas versionnés (régénérables à l'identique, SHA256 dans les métadonnées).
+  Les fichiers parquet ne sont pas versionnés (régénérables à l'identique). Les métadonnées donnent deux empreintes :
+  `sha256` (fichier, inclut la version de pandas écrite dans l'en-tête parquet) et `content_sha256` (valeurs et
+  colonnes seules, stable d'une version de pandas à l'autre) ; c'est `content_sha256` qu'il faut comparer.
 - **Ce qu'elles sont / ne sont pas** (`report/article.md`, `results/fidelity/`, `results/memorization/`) :
   - utiles pour l'augmentation dans certaines configurations (variante C à N = 50) ;
   - **non réalistes au sens strict** : un discriminateur les sépare du réel (AUC ≈ 1), les égalités comptables

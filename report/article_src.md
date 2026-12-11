@@ -352,7 +352,11 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
   et du discriminateur.
 - **Généralisation** : un seul jeu de données, deux classifieurs d'évaluation, deux tailles de régime réduit.
 - **Environnement** : `pandas` est passé de `3.1.2` à `3.0.2` en cours de projet (blocage par Windows Smart App
-  Control) ; trois exécutions refaites ont donné des prédictions identiques.
+  Control) ; trois exécutions refaites ont donné des prédictions identiques. Un rejeu sur clone propre a révélé que
+  l'analyseur de flottants par défaut de pandas pouvait différer au dernier bit d'une version à l'autre et changer
+  les dédoublonnages ; la lecture exacte (`round_trip`) rétablit des partitions identiques octet pour octet. Les
+  données synthétiques régénérées ont un contenu identique ; seule l'empreinte du fichier parquet varie (version de
+  pandas inscrite dans ses métadonnées).
 
 ## 8. Conclusion
 

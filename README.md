@@ -49,7 +49,7 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 13. Comparaisons appariées | `python scripts/13_compare.py` | `results/utility/main/paired.*` |
 | 14. Figures finales | `python scripts/14_figures.py` | `results/figures/*.png` |
 | 15. Tableaux | `python scripts/15_report_tables.py` | `report/tables/` |
-| 16. Temps de calcul | `python scripts/16_compute_log.py` | `results/compute.*` |
+| 16. Temps de calcul | `python scripts/16_compute_log.py` (lit les journaux Kaggle `kaggle/out/`, non versionnés ; sans eux, le registre versionné est conservé) | `results/compute.*` |
 | 17. Article | `python scripts/17_build_article.py` | `report/article.md` |
 | 18. Contrôle des nombres | `python scripts/18_check_numbers.py` | (code de sortie 0 attendu) |
 | Tests | `python -m pytest` | — |
@@ -60,6 +60,17 @@ Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`,
 `results/compute.md` (≈ 20 à 60 min par run en local sur RTX A2000, ≈ 10 à 17 min sur T4).
 
 Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
+
+### Vérification sur copie propre
+
+Un clone neuf du dépôt (`_repro/`, ignoré par git), avec les CSV bruts, a été rejoué : les étapes 01 à 05 redonnent
+octet pour octet les fichiers versionnés (partitions, rapports, catalogue de contraintes) et les 49 tests passent ;
+un sous-ensemble de la grille d'utilité (N50, LightGBM, sans augmentation / SMOTE, trois graines) redonne les mêmes
+métriques ; les données synthétiques C_N50 régénérées ont un contenu identique (`content_sha256`), seul le SHA256 du
+fichier parquet change car il inclut la version de pandas écrite dans les métadonnées ; les étapes 15, 17 et 18
+redonnent `report/` à l'identique (0 nombre non retrouvé). La lecture des CSV utilise
+`float_precision="round_trip"` : l'analyseur par défaut de pandas pouvait différer au dernier bit selon la version,
+ce qui modifiait les dédoublonnages.
 
 ### Kaggle (GPU, tout en privé)
 
