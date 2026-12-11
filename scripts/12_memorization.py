@@ -26,7 +26,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.eval.data import load_meta, load_split, load_transformer, load_zero_snap  # noqa: E402
-from src.eval.memorization import (dcr_by_class, dcr_summary, exact_match_mask, near_dup_threshold,  # noqa: E402
+from src.eval.memorization import (dcr_by_class, dcr_summary, near_dup_threshold,  # noqa: E402
                                    row_keys)
 from src.eval.postprocess import postprocess, to_raw  # noqa: E402
 from src.eval.synthetic import generator_run, load_synthetic, smote_rows  # noqa: E402
@@ -36,14 +36,21 @@ TAU_Q = 0.05
 
 
 def split_overlap(features: list[str]) -> dict[str, int]:
-    """Recouvrements entre partitions : raw_id, lignes (variables + label), lignes (variables seules)."""
+    """Recouvrements entre partitions : raw_id, lignes (variables retenues + label, variables seules).
+
+La déduplication (étape 3) porte sur TOUTES les variables d'origine ; deux flux distincts peuvent donc
+coïncider sur les 53 variables retenues : c'est mesuré ici, pas corrigé (partition gelée)."""
     parts = {p: load_split(p).raw for p in ("train", "val", "test")}
     out: dict[str, int] = {}
     for a, b in (("train", "test"), ("val", "test"), ("train", "val")):
         A, B = parts[a], parts[b]
         out[f"{a}∩{b}:raw_id"] = int(np.isin(B["raw_id"], A["raw_id"]).sum())
-        out[f"{a}∩{b}:features+label"] = int(exact_match_mask(B, A, features + ["y"]).sum())
-        out[f"{a}∩{b}:features_only"] = int(exact_match_mask(B, A, features).sum())
+        for dec, tag in ((12, "strict"), (6, "round6")):  # strict ~ égalité exacte ; round6 = critère des synthétiques
+            out[f"{a}∩{b}:features+label:{tag}"] = int(np.isin(row_keys(B, features + ["y"], dec),
+                                                               row_keys(A, features + ["y"], dec)).sum())
+            out[f"{a}∩{b}:features_only:{tag}"] = int(np.isin(row_keys(B, features, dec),
+                                                              row_keys(A, features, dec)).sum())
+    out["n_train"], out["n_val"], out["n_test"] = (len(parts[p]) for p in ("train", "val", "test"))
     return out
 
 
