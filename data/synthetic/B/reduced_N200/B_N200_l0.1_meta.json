@@ -1,0 +1,269 @@
+{
+  "run": "B_N200_l0.1",
+  "variant": "B",
+  "regime": "reduced_N200",
+  "generator_weights": "runs\\gan\\B_N200_l0.1\\G_selected.pt",
+  "generator_sha256": "c0cf675e6e4b7d7f091d5147eac26c1dc10dce52b48bb1b264b7b43effd6b50b",
+  "selected_iter": 11000,
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0002,
+      "lr_d": 0.0002,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "empirical",
+      "grad_clip": 10.0,
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 0.1
+    },
+    "aux": {
+      "weight": 0.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "B_N200_l0.1",
+    "variant": "B",
+    "regime": "reduced_N200"
+  },
+  "rare_classes": [
+    "DoS GoldenEye",
+    "FTP-Patator",
+    "DoS slowloris",
+    "DoS Slowhttptest",
+    "SSH-Patator",
+    "PortScan",
+    "Bot",
+    "Web Attack"
+  ],
+  "quantity_rule": "ratio × n_train(classe) par classe rare",
+  "postprocess": "src/eval/postprocess.py",
+  "space": "brut (unités CICFlowMeter), post-traité",
+  "files": {
+    "B_N200_l0.1_r1_s0.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "8602cb4cd73caee600878bbbca66108e189975a76fb58547251b4f538097578d",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.99625,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.958125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.27131392045454544
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.89875,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08526988636363636
+        }
+      }
+    },
+    "B_N200_l0.1_r1_s1.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "5749992fac2719580681a5520e97e66e9091f0182e2d0100ff079909596ff088",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.99375,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.001875,
+          "rows_any[order]": 0.948125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.27194602272727275
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.894375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08470170454545455
+        }
+      }
+    },
+    "B_N200_l0.1_r1_s2.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "30cdbbe10b2bc47106beac2f357b44f59a971721f0aa1f3d0276c4c2f52c427e",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.993125,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.000625,
+          "rows_any[order]": 0.946875,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.27092329545454547
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.895,
+          "rows_any[equality]": 0.999375,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08500710227272727
+        }
+      }
+    },
+    "B_N200_l0.1_r4_s0.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "2bccfffec8f7dd60820e026c0b6d8c7a8c6711c62dce67e4e571ce37a5245e9f",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.9940625,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.00109375,
+          "rows_any[order]": 0.95375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.26935191761363636
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.899375,
+          "rows_any[equality]": 0.99984375,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08558771306818182
+        }
+      }
+    },
+    "B_N200_l0.1_r4_s1.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "30d0a7dbeb54f410bc7582cee543be791933901e072438cdbaa79b1327f49ac9",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.9925,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.00203125,
+          "rows_any[order]": 0.95578125,
+          "rows_any[equality]": 0.9996875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2717294034090909
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.89765625,
+          "rows_any[equality]": 0.99921875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08543501420454545
+        }
+      }
+    },
+    "B_N200_l0.1_r4_s2.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "8b6eb5d18ca05d51367779983b2f1d8fe531556a7d29ab681185bccff75e29bc",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.99296875,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0021875,
+          "rows_any[order]": 0.95109375,
+          "rows_any[equality]": 0.9996875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.26987748579545456
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.00015625,
+          "rows_any[order]": 0.89875,
+          "rows_any[equality]": 0.9990625,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08559836647727273
+        }
+      }
+    }
+  }
+}

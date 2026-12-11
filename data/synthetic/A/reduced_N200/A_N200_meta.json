@@ -1,0 +1,269 @@
+{
+  "run": "A_N200",
+  "variant": "A",
+  "regime": "reduced_N200",
+  "generator_weights": "runs\\gan\\A_N200\\G_selected.pt",
+  "generator_sha256": "c5c6f4365785f0237bb85347bce7b145eb0e48b5395f8a6636a8322691e5d1da",
+  "selected_iter": 13000,
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0002,
+      "lr_d": 0.0002,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "empirical",
+      "grad_clip": 10.0,
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 0.0
+    },
+    "aux": {
+      "weight": 0.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "A_N200",
+    "variant": "A",
+    "regime": "reduced_N200"
+  },
+  "rare_classes": [
+    "DoS GoldenEye",
+    "FTP-Patator",
+    "DoS slowloris",
+    "DoS Slowhttptest",
+    "SSH-Patator",
+    "PortScan",
+    "Bot",
+    "Web Attack"
+  ],
+  "quantity_rule": "ratio × n_train(classe) par classe rare",
+  "postprocess": "src/eval/postprocess.py",
+  "space": "brut (unités CICFlowMeter), post-traité",
+  "files": {
+    "A_N200_r1_s0.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "c93b75ea5fee7cea80c79b706ad61fc0dd46fefc9ec9b6ff1be8cf250674fad9",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.996875,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.009375,
+          "rows_any[order]": 0.9675,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2881534090909091
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.909375,
+          "rows_any[equality]": 0.99875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08711647727272727
+        }
+      }
+    },
+    "A_N200_r1_s1.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "3da8d4db8ea5d2b9a23bc9e2826a5acd8efc5cb4e5b316038c2a43f182161c1f",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.998125,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.013125,
+          "rows_any[order]": 0.963125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.28768465909090907
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.8925,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08665482954545455
+        }
+      }
+    },
+    "A_N200_r1_s2.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "b25a05367586154c998f9f4eeec82e89b59463ed21d92bf37caf36ee9cde5c3c",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.9975,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.010625,
+          "rows_any[order]": 0.960625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2862286931818182
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.9075,
+          "rows_any[equality]": 0.99875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08755681818181818
+        }
+      }
+    },
+    "A_N200_r4_s0.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "b7a74702c73e74657aa9aabd455e8a047079fda28a2c682ab1d6880c9cdaecb9",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.99734375,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.00859375,
+          "rows_any[order]": 0.9678125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.28575639204545455
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.00015625,
+          "rows_any[order]": 0.9078125,
+          "rows_any[equality]": 0.99921875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08755859375
+        }
+      }
+    },
+    "A_N200_r4_s1.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "a5dcd8ee4666362aed7239508eba39a72f0059dd0d61f5403c6c160cd8c89934",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.996875,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.008125,
+          "rows_any[order]": 0.96203125,
+          "rows_any[equality]": 0.99984375,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.28648970170454546
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.00015625,
+          "rows_any[order]": 0.90171875,
+          "rows_any[equality]": 0.99859375,
+          "rows_any[all]": 0.99984375,
+          "rows_any[all_but_integer]": 0.99984375,
+          "cell_rate[all_but_integer]": 0.08678977272727273
+        }
+      }
+    },
+    "A_N200_r4_s2.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "ff6368d0705689bc2148547df666334e52bc7c6004ad2f3ec388bac262dff2d7",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.9971875,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0075,
+          "rows_any[order]": 0.96265625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2849822443181818
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.90296875,
+          "rows_any[equality]": 0.99890625,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.08751242897727272
+        }
+      }
+    }
+  }
+}

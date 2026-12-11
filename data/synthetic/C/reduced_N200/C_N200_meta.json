@@ -1,0 +1,269 @@
+{
+  "run": "C_N200",
+  "variant": "C",
+  "regime": "reduced_N200",
+  "generator_weights": "runs\\gan\\C_N200\\G_selected.pt",
+  "generator_sha256": "a8e340cd30f42549300296881756a9a0a1f4f9357e8cebd24c3b25a13657f591",
+  "selected_iter": 20000,
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0002,
+      "lr_d": 0.0002,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "balanced",
+      "grad_clip": 10.0,
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 0.1
+    },
+    "aux": {
+      "weight": 1.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "C_N200",
+    "variant": "C",
+    "regime": "reduced_N200"
+  },
+  "rare_classes": [
+    "DoS GoldenEye",
+    "FTP-Patator",
+    "DoS slowloris",
+    "DoS Slowhttptest",
+    "SSH-Patator",
+    "PortScan",
+    "Bot",
+    "Web Attack"
+  ],
+  "quantity_rule": "ratio × n_train(classe) par classe rare",
+  "postprocess": "src/eval/postprocess.py",
+  "space": "brut (unités CICFlowMeter), post-traité",
+  "files": {
+    "C_N200_r1_s0.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "3e2592731a3cf7a870956a9440ea636463ee35def6698b9bf25ccba82ce0e49b",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.009375,
+          "rows_any[order]": 0.855625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.25541193181818184
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.78375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.067109375
+        }
+      }
+    },
+    "C_N200_r1_s1.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "64c5a968edf2f545c05100aac9a3339a8ed464e83011e52b16dc31b801b792b1",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0275,
+          "rows_any[order]": 0.868125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2592471590909091
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.790625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06649857954545454
+        }
+      }
+    },
+    "C_N200_r1_s2.parquet": {
+      "n": 1600,
+      "ratio": 1,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "235a4d4e93f3182e4946fe4d74024d002568dfeb0cb858f4e215ab99e072ffa5",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.999375,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.01375,
+          "rows_any[order]": 0.86375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.2590340909090909
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.8,
+          "rows_any[equality]": 0.999375,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06714488636363636
+        }
+      }
+    },
+    "C_N200_r4_s0.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "d4e65e66caec9adc066d23b0a0527a308b912684b326372fac4203d4c7469e0c",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.01609375,
+          "rows_any[order]": 0.855,
+          "rows_any[equality]": 0.9996875,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.25808771306818185
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.7871875,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06697443181818181
+        }
+      }
+    },
+    "C_N200_r4_s1.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "44c0d8ed0c59413b947c236a3ceffae797addee12676dfab94aa21ab79c72276",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.016875,
+          "rows_any[order]": 0.85625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.25840376420454547
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.79015625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06763316761363636
+        }
+      }
+    },
+    "C_N200_r4_s2.parquet": {
+      "n": 6400,
+      "ratio": 4,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "622699f729cfef047c68ce28fe0d9bed371b6435c12608a343d0d8c5d983c803",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 0.99984375,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.01734375,
+          "rows_any[order]": 0.86078125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.25893465909090907
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.79484375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06744318181818182
+        }
+      }
+    }
+  }
+}
