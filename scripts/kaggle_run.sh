@@ -17,7 +17,7 @@ BUILD="$ROOT/kaggle/build"
 
 code_version() {  # empreinte du code embarqué (commit + état des fichiers suivis)
   [ -z "$(git status --porcelain -- src scripts configs)" ] || { echo "ERREUR : modifications non commitées dans src/scripts/configs" >&2; exit 1; }
-  git rev-parse --short HEAD
+  git log -1 --format=%h -- src scripts configs  # dernier commit du code (insensible aux commits de résultats)
 }
 
 build_bundle() {
