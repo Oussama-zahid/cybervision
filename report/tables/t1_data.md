@@ -13,8 +13,8 @@
 | DoS Slowhttptest |    5499 |              5228 |                 5228 |    3133 |   843 |   1252 | 50 / 200                      |
 | Web Attack       |    2180 |              2143 |                 2143 |    1277 |   226 |    640 | 50 / 200                      |
 | Bot              |    1966 |              1413 |                 1413 |     849 |   142 |    422 | 50 / 200                      |
-| Infiltration     |      36 |                 0 |                    0 |       0 |     0 |      0 | tout                          |
-| Heartbleed       |      11 |                 0 |                    0 |       0 |     0 |      0 | tout                          |
+| Infiltration     |      36 |                 0 |                    0 |       0 |     0 |      0 | exclue                        |
+| Heartbleed       |      11 |                 0 |                    0 |       0 |     0 |      0 | exclue                        |
 | **Total**        | 2830743 |           2230254 |               295442 |  175577 | 32015 |  87850 |                               |
 
 Source : `results/cleaning_report.md` (scripts/03_clean_split.py). Infiltration et Heartbleed exclues.

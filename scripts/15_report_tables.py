@@ -48,7 +48,8 @@ def t_data() -> None:
                       columns=[c.strip() for c in rows[0].strip("|").split("|")])
     df = df[["Label", "avant", "après nettoyage", "après sous-échant.", "train", "val", "test"]]
     rare = load_config()["reduced"]["rare_classes"]
-    df["train réduit (N = 50 / 200)"] = ["50 / 200" if lab in rare else "tout" for lab in df["Label"]]
+    df["train réduit (N = 50 / 200)"] = ["50 / 200" if lab in rare else ("exclue" if n == "0" else "tout")
+                                         for lab, n in zip(df["Label"], df["après nettoyage"])]
     num = ["avant", "après nettoyage", "après sous-échant.", "train", "val", "test"]
     tot = {c: str(df[c].astype(int).sum()) for c in num}
     df = pd.concat([df, pd.DataFrame([{"Label": "**Total**", **tot, "train réduit (N = 50 / 200)": ""}])],
