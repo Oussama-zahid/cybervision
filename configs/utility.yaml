@@ -10,3 +10,6 @@ generators:
   reduced_N50: {A: A_N50, B: auto, C: C_N50}
   reduced_N200: {A: A_N200, B: auto, C: C_N200}
 reuse: results/utility/baselines/runs.csv   # réel seul / SMOTE : exécutions déjà faites, déterministes
+# Comparaisons appariées pré-spécifiées (scripts/13_compare.py) : [a, b] -> diff a - b, même régime / modèle / ratio
+# (« none » n'a pas de ratio : comparé à chaque ratio). Correction de Holm sur l'ensemble des tests de F1 macro.
+comparisons: [[C, none], [C, smote], [C, B], [B, A], [A, none], [smote, none]]
