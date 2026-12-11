@@ -2,8 +2,16 @@
 
 Fiche 11 (IA générative visuelle) — groupe ZAHID · ZITOUNI · KELLAL.
 
-> État : Jour 1 terminé (données, partition figée, contraintes, baselines). Les sections générateurs,
-> données synthétiques et poids seront complétées aux Jours 2–4.
+**Article** : [`report/article.md`](report/article.md) (méthodes, résultats, analyse des échecs, limites,
+déclarations). Journal de bord : `PLAN.md` (plans) et `JOURNAL.md` (bilans, temps GPU).
+
+## En bref
+
+WGAN-GP conditionnel (A), avec pénalité de plausibilité fondée sur un catalogue de contraintes (B), et avec
+tirage équilibré + tête AC-GAN (C), comparés au réel seul et à SMOTE pour augmenter 8 classes rares de CIC-IDS2017
+réduites à 50 ou 200 exemples, sur une partition temporelle gelée. Résultat principal : seul C aide de façon
+régulière à N = 50, au niveau de SMOTE ; aucun générateur ne produit de flux indiscernables du réel ; pas de
+mémorisation. Chiffres : `report/article.md` et `results/`.
 
 ## Installation
 
@@ -12,13 +20,16 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt   # Windows ; .venv/bin/python sous Linux
 ```
 
-Les CSV CIC-IDS2017 (version *TrafficLabelling*, avec Timestamp) doivent être placés dans
+PyTorch est installé en version CUDA 12.8 (`--extra-index-url` dans `requirements.txt`) ; le code fonctionne aussi
+sur CPU (plus lent). Les CSV CIC-IDS2017 (version *TrafficLabelling*, avec Timestamp) doivent être placés dans
 `data/raw/cic_generated_labelled_flows/` (non versionnés : ils contiennent des adresses IP).
 
-Kaggle (Jour 2) : le jeton d'API est lu depuis `.secrets/kaggle_token` (ignoré par git) et exporté dans
-`KAGGLE_API_TOKEN` par les scripts.
+Remarque Windows : `pandas` est figé en 3.0.2 car Windows Smart App Control bloquait une DLL de pandas 3.1.2.
 
-## Reproduire (une commande par étape)
+## Reproduire
+
+Toutes les commandes se lancent depuis la racine (`python` = l'interpréteur du venv). Les sorties de chaque étape
+sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (référence secondaire), 12, 13.
 
 | Étape | Commande | Sorties |
 |---|---|---|
@@ -26,9 +37,36 @@ Kaggle (Jour 2) : le jeton d'API est lu depuis `.secrets/kaggle_token` (ignoré 
 | 2. Audit | `python scripts/02_audit.py` | `results/data_audit.md` |
 | 3. Nettoyage + partition | `python scripts/03_clean_split.py` | `data/splits/*.npy`, `manifest.json`, `results/cleaning_report.md` |
 | 4. Variables + normalisation | `python scripts/04_features.py` | `data/processed/*`, `results/feature_selection.csv` |
-| 5. Contraintes | `python scripts/05_constraints.py` | `results/constraints_catalog.csv` |
-| 6. Baselines d'utilité | `python scripts/06_utility.py --config configs/baselines.yaml` | `results/utility/baselines/{runs,summary}.csv` |
+| 5. Contraintes | `python scripts/05_constraints.py` | `results/constraints_catalog.csv`, `data/processed/constraints_kept.json` |
+| 6a. Baselines | `python scripts/06_utility.py --config configs/baselines.yaml` | `results/utility/baselines/` |
+| 7. Générateurs | `python scripts/07_train_gan.py --config configs/gan/<run>.yaml` pour chaque run ci-dessous | `runs/gan/<run>/`, `results/gan/<run>/` |
+| 8. Figures de contrôle | `python scripts/08_sanity_figures.py --run <run>` | `results/figures/sanity/` |
+| 9. Synthèse + choix de λ | `python scripts/09_gan_summary.py` | `results/gan/summary.*`, `lambda_choice.json` |
+| 10. Données synthétiques | `python scripts/10_generate_synthetic.py --run <run>` (A, B retenu, C ; N50 et N200) | `data/synthetic/` |
+| 6b. Grille d'utilité | `python scripts/06_utility.py --config configs/utility.yaml --out results/utility/main` | `results/utility/main/` |
+| 11. Fidélité | `python scripts/11_fidelity.py` | `results/fidelity/` |
+| 12. Mémorisation | `python scripts/12_memorization.py` | `results/memorization/` |
+| 13. Comparaisons appariées | `python scripts/13_compare.py` | `results/utility/main/paired.*` |
+| 14. Figures finales | `python scripts/14_figures.py` | `results/figures/*.png` |
+| 15. Tableaux | `python scripts/15_report_tables.py` | `report/tables/` |
+| 16. Temps de calcul | `python scripts/16_compute_log.py` | `results/compute.*` |
+| 17. Article | `python scripts/17_build_article.py` | `report/article.md` |
+| 18. Contrôle des nombres | `python scripts/18_check_numbers.py` | (code de sortie 0 attendu) |
 | Tests | `python -m pytest` | — |
+
+Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`, puis (après l'étape 9) `C_N50`,
+`C_N50_noaux`, `C_N50_nobal` ; N200 (Kaggle) `A_N200`, `B_N200_l0.1`, `B_N200_l1`, `B_N200_l10`, puis `C_N200`.
+`configs/gan/C_*.yaml` fixent le λ retenu à l'étape 9 (10 en N50, 0,1 en N200). Durées indicatives :
+`results/compute.md` (≈ 20 à 60 min par run en local sur RTX A2000, ≈ 10 à 17 min sur T4).
+
+Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
+
+### Kaggle (GPU, tout en privé)
+
+`bash scripts/kaggle_run.sh cycle configs/gan/A_N200.yaml [...]` : construit un dataset privé (code + données
+traitées **sans le test**), lance le kernel privé GPU, attend, rapatrie `runs/gan` et `results/gan`. Le kernel
+refuse de s'exécuter si l'empreinte du code embarqué (dernier commit touchant `src/`, `scripts/`, `configs/`) ne
+correspond pas. Jeton : `.secrets/kaggle_token` (ignoré par git), exporté dans `KAGGLE_API_TOKEN`.
 
 ## Partitions figées (SHA256)
 
@@ -52,9 +90,19 @@ Vérifiés par `tests/test_split.py`.
 - Régime réduit : 8 classes rares ramenées à N = 200 ou N = 50 exemples dans le train (sous-ensembles emboîtés).
 - Prétraitement (sélection de 53 variables, log1p, standardisation, catalogue de contraintes) ajusté sur le
   train réduit N = 50, inclus dans tous les trains.
-- Le test n'est utilisé que pour l'évaluation finale.
+- Le test n'est utilisé que pour l'évaluation finale (une exception déclarée : voir l'article, « Déclarations »).
+
+## Structure
+
+- `src/data/` ingestion, nettoyage, partition, variables, encodage 8×8 ; `src/constraints/` catalogue et pénalité ;
+  `src/models/` WGAN-GP, conditionnement, entraînement ; `src/eval/` post-traitement, sélection, utilité,
+  métriques, fidélité, mémorisation, figures.
+- `configs/` (YAML), `scripts/` (étapes numérotées), `tests/` (pytest), `results/` (tous les chiffres),
+  `report/` (article, tableaux, rapport d'avancement), `kaggle/` (métadonnées du kernel et du dataset privés).
+- `DATA_CARD.md` : données réelles traitées, données synthétiques, poids, usages.
 
 ## Déclaration
 
-Le code de ce dépôt a été développé avec l'assistance de **Claude Code (Anthropic)**.
-Aucun code tiers n'a été repris à ce stade (bibliothèques utilisées : voir `requirements.txt`).
+Le code de ce dépôt a été développé avec **Claude Code (Anthropic)**. Les choix expérimentaux ont été validés par le
+groupe ; chaque nombre du rapport provient d'un fichier de résultats produit par le code. Aucun code tiers n'a été
+repris (bibliothèques utilisées : voir `requirements.txt`).
