@@ -55,3 +55,54 @@ l'augmentation a de la marge, donc la cible principale pour A/B/C.
 
 ### Temps GPU consommé
 0 h (Jour 1 entièrement sur CPU local).
+
+## Jour 2 — 2026-12-10 : bilan (WGAN-GP A et B)
+
+### Fait
+- WGAN-GP conditionnel MLP (`src/models/`), pénalité de plausibilité différentiable (`src/constraints/penalty.py`),
+  post-traitement commun (`src/eval/postprocess.py`), sélection du checkpoint sur la validation
+  (Borda : F1 macro val d'un RF sur réel réduit + synthétique r = 4, et fidélité val (KS + W1)/2 des classes rares),
+  règle de choix de λ fixée avant les résultats (`configs/gan/sweep_B.yaml`).
+- Pipeline Kaggle privé (`scripts/kaggle_run.sh`, `kaggle/`) : dataset et kernel privés, sans le test, avec
+  contrôle d'empreinte du code.
+- Runs N = 50 en local (RTX A2000) : A, B λ ∈ {0,1 ; 1 ; 10}. Runs N = 200 sur Kaggle (T4).
+- Figures de contrôle (`results/figures/sanity/`), courbes (`results/figures/training_curves.png`).
+
+### v1 → v2 (validé par le groupe avant les runs v2)
+Problèmes v1 (`results/gan/archive_v1/`) : B divergeait en NaN (itération ~15000), le vérificateur comptait
+NaN comme « respecté », variables à masse en zéro jamais exactement nulles, sous-entraînement, sélection KS trop bruitée.
+Correctifs (a)–(d) : valeurs sûres hors condition `when` + bornage z + écrêtage de gradient + garde NaN ;
+vérificateur corrigé (non fini = violation) ; « zéro exact » dans le post-traitement ; lr 2e-4 ;
+fidélité de sélection (KS + W1)/2. Ajout ultérieur (Jour 2, soir) : catégorie la plus proche pour `Protocol`,
+puis **re-sélection des checkpoints N = 50 sans ré-entraînement** avec ce post-traitement final.
+
+### Résultats N = 50 (validation uniquement ; `results/gan/summary.md`, `results/gan/*/violations.json`)
+| Run | Itér. retenue | F1 val | (KS+W1)/2 val | Lignes violant ≥1 ordre avant → après PP | Taux de cellules violées (hors intégralité) avant → après |
+|---|---|---|---|---|---|
+| A | 20000 | 0,8613 | 0,591 | 0,949 → 0,910 | 0,252 → 0,093 |
+| B λ=0,1 | 18000 | 0,8667 | 0,597 | 0,958 → 0,931 | 0,263 → 0,098 |
+| B λ=1 | 20000 | 0,8667 | 0,576 | 0,904 → 0,850 | 0,253 → 0,088 |
+| B λ=10 | 19000 | 0,8765 | 0,602 | 0,627 → 0,501 | 0,225 → 0,074 |
+
+- Choix de λ (N = 50) : **λ = 10**. Les trois λ sont à égalité de rang Borda (2,0) ; le 3ᵉ critère pré-enregistré
+  (lignes violant ≥ 1 contrainte non entière avant PP) est **saturé à 1,0** pour tous (égalités comptables
+  violées sur ~100 % des lignes) et ne départage rien ; départage pré-enregistré par le F1 val → λ = 10.
+- La pénalité réduit nettement les violations d'**ordre** (0,95 → 0,63 avant PP) mais pas les **égalités**
+  (≈ 100 % des lignes). Le réel respecte toutes les contraintes conservées (0 %).
+- Qualité des classes rares médiocre : marginales trop lissées (voir figures de contrôle).
+
+### Problèmes
+- Kaggle a d'abord monté l'ancienne version du dataset (code v1) pour les 4 runs N = 200 → archivés, non utilisés ;
+  contrôle d'empreinte ajouté (`src/CODE_VERSION.txt`). Un 2ᵉ lot (code b5989ee) utilisait l'ancien post-traitement
+  et n'exportait pas les instantanés → non utilisé ; relancé (kernel v5, code b99fc02).
+- Mise en veille du portable : temps « mur » gonflé (jusqu'à 5 h) ; on rapporte le **temps actif**
+  (intervalles de log < 120 s), colonne `active_train_seconds`.
+- `--skip-train` écrasait `train_info` : corrigé, valeurs restaurées depuis l'historique git.
+- **Déclaration (correction du Jour 1)** : lors du diagnostic de la divergence LightGBM, j'ai affiché la
+  répartition des prédictions sur le **test**. Le correctif (`min_sum_hessian_in_leaf`, `reg_lambda`) a été choisi
+  sur le critère de convergence (exactitude train), mais le test a été regardé ; c'est déclaré ici et le sera
+  dans le rapport.
+
+### Temps GPU consommé
+- Local (RTX A2000, temps actif) : A 20,7 min, B λ=0,1 33,8 min, B λ=1 28,4 min, B λ=10 42,8 min (≈ 2 h 06).
+- Kaggle (T4) : 4549 s (lot v1, non utilisé) + 5209 s (lot b5989ee, non utilisé) ; lot v5 en cours.
