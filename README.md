@@ -61,6 +61,14 @@ Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`,
 
 Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
 
+### Notebook commenté
+
+`notebooks/CyberVision_Gen.ipynb` : tout le projet, étape par étape, avec les sorties enregistrées (données,
+partition, contraintes, modèle, mini-entraînement, génération des 36 fichiers synthétiques, utilité, fidélité,
+mémorisation, ablation, robustesse numérique). Les étapes longues sont relues depuis `results/` ; les autres sont
+recalculées. Source éditable : `notebooks/cybervision_gen.py` (format jupytext). Réexécution complète (≈ 20 min) :
+ouvrir le notebook dans VS Code ou Jupyter et tout exécuter, depuis le venv du projet.
+
 ### Démonstration courte (soutenance, ≈ 3 min)
 
 `python scripts/demo.py --pause` (Entrée entre les étapes ; `--skip-tests` pour gagner 10 s) : tests, effectifs du
