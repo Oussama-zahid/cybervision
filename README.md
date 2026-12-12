@@ -71,7 +71,7 @@ ouvrir le notebook dans VS Code ou Jupyter et tout exécuter, depuis le venv du 
 
 ### Démonstration courte (soutenance, ≈ 3 min)
 
-`python scripts/demo.py --pause` (Entrée entre les étapes ; `--skip-tests` pour gagner 10 s) : tests, effectifs du
+`.venv/Scripts/python scripts/demo.py --pause` (Entrée entre les étapes ; `--skip-tests` pour gagner 10 s) : tests, effectifs du
 régime N50, mini-entraînement WGAN-GP de la variante C (300 itérations, GPU), génération + post-traitement commun
 (mini-générateur vs générateur livré : KS, W1, violations), utilité sur le test réel (réel seul / + SMOTE / + C,
 LightGBM, graine 0, r = 4) comparée ligne à ligne à `results/utility/main/runs.csv`, puis reconstruction de
