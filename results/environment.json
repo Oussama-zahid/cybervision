@@ -1,0 +1,23 @@
+{
+  "os": "Windows 11 (build 10.0.26300)",
+  "python": "3.11.2",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12800H",
+  "cpu_cores": 14,
+  "cpu_threads": 20,
+  "ram_gb": 15.7,
+  "gpu": "NVIDIA RTX A2000 8GB Laptop GPU",
+  "gpu_memory_gb": 8.0,
+  "cuda_torch": "12.8",
+  "packages": {
+    "torch": "2.11.0+cu128",
+    "numpy": "2.4.6",
+    "pandas": "3.0.2",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "imbalanced-learn": "0.14.2",
+    "scipy": "1.17.1",
+    "matplotlib": "3.11.2",
+    "pyarrow": "26.0.1"
+  },
+  "remote_gpu": "Kaggle Tesla T4 (régime N200 ; cf. results/compute.csv)"
+}
