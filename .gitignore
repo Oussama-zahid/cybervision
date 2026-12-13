@@ -37,3 +37,4 @@ __pycache__/
 Thumbs.db
 desktop.ini
 _repro/
+tools/docgen/node_modules/
