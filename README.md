@@ -60,6 +60,7 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 18. Contrôle des nombres | `python scripts/18_check_numbers.py` | (code de sortie 0 attendu) |
 | 19. PDF de l'article | `python scripts/19_article_pdf.py` | `report/article.pdf` |
 | 25. Rapport et article IEEE | `python scripts/25_build_docs.py` (`--only rapport` ou `--only article`, `--no-pdf` sans Word) | `report/rapport.docx`, `rapport.pdf` (FR) ; `report/article_ieee.docx`, `article_ieee.pdf` (EN) |
+| 26. Rapport LaTeX (Overleaf) | `python scripts/26_build_latex.py` | `report/latex/` (`main.tex`, `figures/`), `report/rapport_latex.zip` |
 | 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (12 générateurs + `manifest.json`) |
 | Tests | `python -m pytest` | — |
 
@@ -82,6 +83,12 @@ n'est pas retrouvé dans les résultats (contrôle de l'étape 18), puis écrit 
 cd tools/docgen && npm ci && cd ../..        # Node.js ≥ 18 ; une seule fois
 python scripts/25_build_docs.py              # Windows avec Word ; --no-pdf : .docx seul, sans Word
 ```
+
+La version LaTeX du rapport (étape 26) part de la même source, avec les mêmes contrôles ; la numérotation et les
+renvois sont faits par LaTeX. Elle compile avec pdfLaTeX (compilateur par défaut d'Overleaf), XeLaTeX ou LuaLaTeX.
+Ouvrir dans Overleaf : [projet LaTeX du rapport](https://www.overleaf.com/docs?snip_uri=https://raw.githubusercontent.com/Oussama-zahid/cybervision/main/report/rapport_latex.zip)
+(crée une copie du projet dans le compte Overleaf de la personne qui ouvre le lien), ou *New Project → Upload
+Project* avec `report/rapport_latex.zip`.
 
 ### Notebook commenté
 
