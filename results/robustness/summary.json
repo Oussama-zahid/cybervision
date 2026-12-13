@@ -1,0 +1,30 @@
+{
+  "n_runs_shifted": 112,
+  "n50": {
+    "lgbm": {
+      "amp_run_max": 0.04209694412498055,
+      "amp_seedmean_max": 0.0206895297554478,
+      "amp_recall_slowhttptest_max": 0.42412140575079876
+    },
+    "mlp": {
+      "amp_run_max": 0.06597693064833388,
+      "amp_seedmean_max": 0.04060606409518952,
+      "amp_recall_slowhttptest_max": 0.8226837060702876
+    }
+  },
+  "n200": {
+    "lgbm": {
+      "amp_run_max": 0.008195456028721515
+    },
+    "mlp": {
+      "amp_run_max": 0.012237521437389987
+    }
+  },
+  "paired_n50": {
+    "n": 24,
+    "sign_stable": 7,
+    "significant_holm": 21,
+    "significant_and_stable": 7,
+    "significant_but_unstable": 14
+  }
+}

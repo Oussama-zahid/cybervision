@@ -50,8 +50,12 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 14. Figures finales | `python scripts/14_figures.py` | `results/figures/*.png` |
 | 15. Tableaux | `python scripts/15_report_tables.py` | `report/tables/` |
 | 16. Temps de calcul | `python scripts/16_compute_log.py` (lit les journaux Kaggle `kaggle/out/`, non versionnés ; sans eux, le registre versionné est conservé) | `results/compute.*` |
+| 20. Robustesse numérique (± 1 ulp) | `python scripts/20_robustness.py` (≈ 1 h 30, reprise automatique) | `results/robustness/` |
+| 22. Plus proches voisins | `python scripts/22_nn_grid.py` | `results/memorization/nn_grid.csv`, `nn_pairs.csv`, `results/figures/nn_grid_*.png` |
 | 17. Article | `python scripts/17_build_article.py` | `report/article.md` |
 | 18. Contrôle des nombres | `python scripts/18_check_numbers.py` | (code de sortie 0 attendu) |
+| 19. PDF de l'article | `python scripts/19_article_pdf.py` | `report/article.pdf` |
+| 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (12 générateurs + `manifest.json`) |
 | Tests | `python -m pytest` | — |
 
 Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`, puis (après l'étape 9) `C_N50`,
