@@ -50,6 +50,8 @@ def main() -> None:
     train = load_split("train", f"{cfg['regime']}_train_ids")
     G, _ = build_models(cfg, train.Z.shape[1], len(classes))
     gpath = ROOT / "runs" / "gan" / args.run / "G_selected.pt"
+    if not gpath.exists():  # clone du dépôt sans runs/ : poids publiés (identiques, cf. models_release/manifest.json)
+        gpath = ROOT / "models_release" / f"{args.run}_G_selected.pt"
     G.load_state_dict(torch.load(gpath, map_location="cpu"))
     files = {}
     for r in args.ratios:

@@ -1,0 +1,689 @@
+{
+  "description": "Générateurs WGAN-GP conditionnels (state_dict PyTorch du générateur seul) à l'instantané retenu sur la validation ; architecture : configs/gan/<run>.yaml, src/models/wgan_gp_mlp.py.",
+  "files": {
+    "A_N50_G_selected.pt": {
+      "run": "A_N50",
+      "variant": "A",
+      "regime": "reduced_N50",
+      "selected_iter": 20000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "81ee74a3ed72b7d2a6b1c74afba9c510d63e7c5cda772832de14594aff8dba55",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 0.0
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "A_N50",
+        "variant": "A",
+        "regime": "reduced_N50"
+      }
+    },
+    "B_N50_l0.1_G_selected.pt": {
+      "run": "B_N50_l0.1",
+      "variant": "B",
+      "regime": "reduced_N50",
+      "selected_iter": 18000,
+      "used_for_synthetic_data": false,
+      "role": "balayage de λ (B)",
+      "sha256": "ca60ea819059954727bd78f8869af0d4e704046d62d83683c98af2046a434492",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 0.1
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N50_l0.1",
+        "variant": "B",
+        "regime": "reduced_N50"
+      }
+    },
+    "B_N50_l1_G_selected.pt": {
+      "run": "B_N50_l1",
+      "variant": "B",
+      "regime": "reduced_N50",
+      "selected_iter": 20000,
+      "used_for_synthetic_data": false,
+      "role": "balayage de λ (B)",
+      "sha256": "f46e72adb3309d1b267606b583773c876dad1636e46939f5182a032a2b5831d7",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 1
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N50_l1",
+        "variant": "B",
+        "regime": "reduced_N50"
+      }
+    },
+    "B_N50_l10_G_selected.pt": {
+      "run": "B_N50_l10",
+      "variant": "B",
+      "regime": "reduced_N50",
+      "selected_iter": 19000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "cca853b65f6cfa352804a4d86f47a5497d6d5a1ec2f4045d0199d880965bf8fe",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N50_l10",
+        "variant": "B",
+        "regime": "reduced_N50"
+      }
+    },
+    "C_N50_G_selected.pt": {
+      "run": "C_N50",
+      "variant": "C",
+      "regime": "reduced_N50",
+      "selected_iter": 12000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "dc206a6f7f8867ac17e2dc9fdf95a10d8092927c6b8f92bd02272110a8b51dbb",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "balanced",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10.0
+        },
+        "aux": {
+          "weight": 1.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "C_N50",
+        "variant": "C",
+        "regime": "reduced_N50"
+      }
+    },
+    "C_N50_noaux_G_selected.pt": {
+      "run": "C_N50_noaux",
+      "variant": "C",
+      "regime": "reduced_N50",
+      "selected_iter": 10000,
+      "used_for_synthetic_data": false,
+      "role": "ablation",
+      "sha256": "b9315b4e219cd449bc544e2e8254a85ffb081aa2ae3416d5e94a1d3e93243250",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "balanced",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10.0
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "C_N50_noaux",
+        "variant": "C",
+        "regime": "reduced_N50"
+      }
+    },
+    "C_N50_nobal_G_selected.pt": {
+      "run": "C_N50_nobal",
+      "variant": "C",
+      "regime": "reduced_N50",
+      "selected_iter": 20000,
+      "used_for_synthetic_data": false,
+      "role": "ablation",
+      "sha256": "f381e850605b572cf8900283c51232dc2d4c6edc4d0fbaea6b59139dce6171ab",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10.0
+        },
+        "aux": {
+          "weight": 1.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "C_N50_nobal",
+        "variant": "C",
+        "regime": "reduced_N50"
+      }
+    },
+    "A_N200_G_selected.pt": {
+      "run": "A_N200",
+      "variant": "A",
+      "regime": "reduced_N200",
+      "selected_iter": 13000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "c5c6f4365785f0237bb85347bce7b145eb0e48b5395f8a6636a8322691e5d1da",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 0.0
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "A_N200",
+        "variant": "A",
+        "regime": "reduced_N200"
+      }
+    },
+    "B_N200_l0.1_G_selected.pt": {
+      "run": "B_N200_l0.1",
+      "variant": "B",
+      "regime": "reduced_N200",
+      "selected_iter": 11000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "c0cf675e6e4b7d7f091d5147eac26c1dc10dce52b48bb1b264b7b43effd6b50b",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 0.1
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N200_l0.1",
+        "variant": "B",
+        "regime": "reduced_N200"
+      }
+    },
+    "B_N200_l1_G_selected.pt": {
+      "run": "B_N200_l1",
+      "variant": "B",
+      "regime": "reduced_N200",
+      "selected_iter": 8000,
+      "used_for_synthetic_data": false,
+      "role": "balayage de λ (B)",
+      "sha256": "61855a59dbf1ce9ef45cb80c4e9f7d6fa0ed721acf8228fd96d00a1d41f8309b",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 1
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N200_l1",
+        "variant": "B",
+        "regime": "reduced_N200"
+      }
+    },
+    "B_N200_l10_G_selected.pt": {
+      "run": "B_N200_l10",
+      "variant": "B",
+      "regime": "reduced_N200",
+      "selected_iter": 18000,
+      "used_for_synthetic_data": false,
+      "role": "balayage de λ (B)",
+      "sha256": "a2d6acecdec0b63c7c6263ba6e7ace4f76919429d120d34e8b6a689b1dbc6303",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "empirical",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10
+        },
+        "aux": {
+          "weight": 0.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "B_N200_l10",
+        "variant": "B",
+        "regime": "reduced_N200"
+      }
+    },
+    "C_N200_G_selected.pt": {
+      "run": "C_N200",
+      "variant": "C",
+      "regime": "reduced_N200",
+      "selected_iter": 20000,
+      "used_for_synthetic_data": true,
+      "role": "générateur livré",
+      "sha256": "a8e340cd30f42549300296881756a9a0a1f4f9357e8cebd24c3b25a13657f591",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "balanced",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 0.1
+        },
+        "aux": {
+          "weight": 1.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "C_N200",
+        "variant": "C",
+        "regime": "reduced_N200"
+      }
+    }
+  }
+}

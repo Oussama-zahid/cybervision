@@ -57,8 +57,10 @@ Les données brutes (avec IP de la plateforme de test du CIC) ne sont pas versio
   s ∈ {0, 1, 2} (graine de génération 1000 + s). Quantité : r × n_train(c) lignes par classe rare c (même quantité que
   SMOTE). Chaque dossier contient `<run>_meta.json` (versionné) : configuration, itération retenue, SHA256 des poids
   et de chaque fichier, taux de violation des contraintes avant/après post-traitement.
-- **Production** : `python scripts/10_generate_synthetic.py --run <run>` (à partir de `runs/gan/<run>/G_selected.pt`).
-  Les fichiers parquet ne sont pas versionnés (régénérables à l'identique). Les métadonnées donnent deux empreintes :
+- **Production** : `python scripts/10_generate_synthetic.py --run <run>` (à partir de `runs/gan/<run>/G_selected.pt`,
+  ou des poids publiés `models_release/<run>_G_selected.pt` si `runs/` est absent). Les 36 fichiers parquet sont
+  **versionnés** dans le dépôt, avec un `README.md` décrivant colonnes et paramètres de génération
+  (`data/synthetic/README.md`) ; ils sont aussi régénérables à l'identique. Les métadonnées donnent deux empreintes :
   `sha256` (fichier, inclut la version de pandas écrite dans l'en-tête parquet) et `content_sha256` (valeurs et
   colonnes seules, stable d'une version de pandas à l'autre) ; c'est `content_sha256` qu'il faut comparer.
 - **Ce qu'elles sont / ne sont pas** (`report/article.md`, `results/fidelity/`, `results/memorization/`) :
@@ -70,11 +72,16 @@ Les données brutes (avec IP de la plateforme de test du CIC) ne sont pas versio
 - **Données personnelles** : aucune (pas d'IP, de port, de Flow ID ni d'horodatage ; générées depuis des variables
   agrégées de flux).
 
-## Poids des générateurs (`runs/gan/<run>/G_selected.pt`)
+## Poids des générateurs (`models_release/<run>_G_selected.pt`)
 - Un générateur MLP conditionnel par run (A, B λ ∈ {0,1 ; 1 ; 10}, C et ablations en N50 ; A, B, C en N200),
-  checkpoint choisi sur la validation (`results/gan/<run>/selected.json`, SHA256 dans `data/synthetic/*/*_meta.json`).
-- Non versionnés dans git (`*.pt` ignorés) ; régénérables par `scripts/07_train_gan.py --config configs/gan/<run>.yaml`
-  (graine fixée). Les runs N200 ont été entraînés sur Kaggle (kernel et dataset **privés**).
+  checkpoint choisi sur la validation (`results/gan/<run>/selected.json`).
+- Les 12 générateurs retenus sont **versionnés** dans `models_release/` (copies identiques de
+  `runs/gan/<run>/G_selected.pt`, `scripts/21_release_models.py`) ; `models_release/manifest.json` donne pour chacun
+  variante, régime, itération retenue, rôle (générateur livré, balayage de λ, ablation), configuration et SHA256 ;
+  mode d'emploi : `models_release/README.md`. Les instantanés intermédiaires, la critique et l'état d'optimisation
+  restent dans `runs/` (non versionné, ≈ 190 Mo).
+- Réentraînables par `scripts/07_train_gan.py --config configs/gan/<run>.yaml` (graine fixée ; l'entraînement sur GPU
+  n'est pas déterministe au bit près). Les runs N200 ont été entraînés sur Kaggle (kernel et dataset **privés**).
 - Entraînement en float32, **sans précision mixte (AMP)** : le modèle est petit (MLP 3 × 256), le temps est dominé
   par la sélection des checkpoints sur CPU, et la pénalité de gradient et l'inverse `expm1` de la pénalité de
   plausibilité sont sensibles aux débordements numériques en float16.

@@ -8,7 +8,6 @@ access_token
 # --- Données : brutes (contiennent IP), traitées, synthétiques volumineuses ---
 data/raw/
 data/processed/
-data/synthetic/**/*.parquet
 data/synthetic/**/*.csv
 data/interim/
 # Les listes d'index de partition SONT versionnées (data/splits/*.npy + manifest)
