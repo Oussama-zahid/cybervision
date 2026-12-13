@@ -90,7 +90,7 @@ T = {
         "eval": "Évaluation\nutilité (test réel), fidélité,\nplausibilité, mémorisation",
         "t1": "Chaîne complète de CyberVision Gen (entrées → blocs → sorties)",
         "noise": "Bruit z\n~ N(0, I), dim {z}", "label": "Classe y\n(une des {nc})",
-        "emb": "Embedding de classe\ndimension {emb}",
+        "emb": "Embeddings de classe\nun pour G, un pour D\n(dimension {emb})",
         "G": "Générateur G (MLP)\n{gin} → {gh} → {nf}\nLeakyReLU(0,2)",
         "fake": "Flux synthétique x̃\n({nf} variables normalisées)",
         "real": "Flux réel x\n(train réduit)",
@@ -114,7 +114,7 @@ T = {
         "eval": "Evaluation\nutility (real test), fidelity,\nplausibility, memorization",
         "t1": "CyberVision Gen pipeline (inputs → blocks → outputs)",
         "noise": "Noise z\n~ N(0, I), dim {z}", "label": "Class y\n(one of {nc})",
-        "emb": "Class embedding\ndimension {emb}",
+        "emb": "Class embeddings\none for G, one for D\n(dimension {emb})",
         "G": "Generator G (MLP)\n{gin} → {gh} → {nf}\nLeakyReLU(0.2)",
         "fake": "Synthetic flow x̃\n({nf} normalized features)",
         "real": "Real flow x\n(reduced train)",
@@ -176,7 +176,7 @@ def gan(lang: str, f: dict, out: Path) -> None:
     box(ax, c1, top, w1, 0.7, L["noise"], "data")
     box(ax, c1, mid, w1, 0.7, L["label"], "data")
     box(ax, c1, bot + 0.2, w1, 0.7, L["samp"], "sel", dashed=True)
-    box(ax, c2, mid, w2, 0.7, L["emb"], "proc")
+    box(ax, c2, mid, w2, 0.8, L["emb"], "proc")
     box(ax, c2, top, w2, 0.8, L["G"], "gen")
     box(ax, c3, top, w3, 0.65, L["fake"], "gen")
     box(ax, c3, mid, w3, 1.15, L["D"], "proc")
@@ -186,7 +186,7 @@ def gan(lang: str, f: dict, out: Path) -> None:
     arrow(ax, c1 + w1 / 2, top, c2 - w2 / 2, top)
     arrow(ax, c1 + w1 / 2, mid, c2 - w2 / 2, mid)
     arrow(ax, c1, bot + 0.55, c1, mid - 0.35, dashed=True)
-    arrow(ax, c2, mid + 0.35, c2, top - 0.4)
+    arrow(ax, c2, mid + 0.4, c2, top - 0.4)
     arrow(ax, c2 + w2 / 2, top, c3 - w3 / 2, top)
     arrow(ax, c2 + w2 / 2, mid, c3 - w3 / 2, mid)
     arrow(ax, c3, top - 0.325, c3, mid + 0.575)
