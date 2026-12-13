@@ -68,7 +68,9 @@ Les données brutes (avec IP de la plateforme de test du CIC) ne sont pas versio
   - **non réalistes au sens strict** : un discriminateur les sépare du réel (AUC ≈ 1), les égalités comptables
     (débits, moyennes) sont violées sur ≈ 100 % des lignes, une partie des relations d'ordre aussi ;
   - **pas de mémorisation détectée** : aucun doublon exact du train réduit, du train complet ni du test ; aucune ligne
-    sous le seuil de quasi-doublon fixé sur la validation.
+    sous le seuil de quasi-doublon fixé sur la validation (grille des plus proches voisins :
+    `results/figures/nn_grid_N50.png`, `results/memorization/nn_grid.csv` ; la ligne GAN la plus proche reste à
+    plusieurs centaines de fois ce seuil, alors que SMOTE, non publié ici, en produit quelques-unes sous le seuil).
 - **Données personnelles** : aucune (pas d'IP, de port, de Flow ID ni d'horodatage ; générées depuis des variables
   agrégées de flux).
 

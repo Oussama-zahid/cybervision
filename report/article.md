@@ -23,11 +23,14 @@ le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas d
 ne produit pour autant des flux réalistes au sens strict : un discriminateur les sépare du réel avec une AUC de
 0,999 à 1,000, et les égalités comptables (débits, moyennes) sont
 violées sur ≈ 100 % des lignes ; la pénalité de B ne réduit que les
-violations d'ordre. Aucune mémorisation n'est détectée (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
+violations d'ordre. Aucun GAN ne mémorise ses exemples (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
 obtenus avec LightGBM subsistent (A − réel : +0,013 à
 +0,014 ; C − réel : +0,004 à
 +0,014), sans lien avec la fidélité. Le résultat principal est donc négatif pour
 l'hypothèse « un GAN plus plausible est plus utile » et nuancé pour l'hypothèse « un GAN fait mieux que SMOTE ».
+
+**Mots-clés** — détection d'intrusion ; CIC-IDS2017 ; données tabulaires synthétiques ; WGAN-GP conditionnel ;
+classes rares ; augmentation de données ; contraintes de plausibilité ; mémorisation (DCR) ; partition temporelle.
 
 ## 1. Introduction
 
@@ -48,6 +51,34 @@ CIC-IDS2017 [1], avec représentation des flux en matrices 8×8. Nos questions s
 - **Q3 (conditionnement)** — un conditionnement renforcé (C) améliore-t-il la fidélité par classe, et quel
   ingrédient en est responsable ?
 - **Q4 (risques)** — les générateurs mémorisent-ils les quelques exemples d'entraînement ?
+
+### Travaux connexes
+
+**Jeu de données.** CIC-IDS2017 [1] fournit des flux étiquetés extraits par CICFlowMeter à partir de captures d'une
+semaine de trafic réel et d'attaques jouées sur un banc d'essai. Engelen et al. [2] y ont relevé des erreurs de
+construction des flux et d'étiquetage ; nous utilisons les fichiers d'origine et en tenons compte dans le nettoyage
+(§2.5) et l'analyse des échecs (§6.5).
+
+**Sur-échantillonnage par interpolation.** SMOTE [3] crée des exemples minoritaires par interpolation linéaire entre
+un exemple et l'un de ses k plus proches voisins de la même classe. Simple et sans entraînement, c'est la référence
+naturelle d'une augmentation à quantité égale ; par construction, ses lignes restent dans l'enveloppe des exemples
+d'entraînement.
+
+**GAN et GAN conditionnels.** Le WGAN [4] remplace la divergence de Jensen-Shannon par la distance de Wasserstein,
+estimée par un critique contraint à être 1-lipschitzien ; le WGAN-GP [5] impose cette contrainte par une pénalité de
+gradient plutôt que par écrêtage des poids, ce qui stabilise l'apprentissage. L'AC-GAN [6] ajoute au discriminateur
+une tête qui prédit la classe, afin de renforcer le conditionnement : c'est l'ingrédient (ii) de notre variante C.
+
+**GAN pour données tabulaires.** CTGAN [7] adapte les GAN aux tables mixtes (normalisation par mode des variables
+continues, vecteur conditionnel) et équilibre les catégories rares par un échantillonnage conditionnel à
+l'entraînement ; notre tirage équilibré des classes (ingrédient (i) de C) applique la même idée à l'étiquette
+d'attaque. Évaluer la confidentialité de données synthétiques par la distance au plus proche enregistrement réel
+(DCR) est une pratique courante, que nous reprenons en calant le seuil sur la validation.
+
+**Positionnement.** Par rapport à ces travaux, nous (i) ajoutons une pénalité de plausibilité différentiable dérivée
+d'un catalogue de contraintes vérifiées sur le réel, (ii) évaluons utilité, fidélité, plausibilité et mémorisation
+sur une partition temporelle gelée avec très peu d'exemples (N = 50 et N = 200 par classe rare), toutes les
+sélections étant faites sur la validation, et (iii) isolons par ablation l'ingrédient responsable du gain de C.
 
 ## 2. Données et protocole
 
@@ -415,6 +446,24 @@ de A et B est 64 à 89 fois celle du réel jamais vu, celle
 de C 3,7 à 9,2 fois : les GAN produisent des lignes *hors*
 de la variété réelle plutôt que des copies. SMOTE, à l'inverse, est plus proche du train que du réel frais (rapport
 0,27 à 0,31), ce qui est attendu d'une interpolation.
+
+**Grille des plus proches voisins** (`scripts/22_nn_grid.py`, r = 4, graine 0). Pour chaque classe rare et chaque
+méthode, nous retenons la ligne synthétique la plus proche du train réduit (DCR minimale, figure ci-dessous) et une
+ligne de DCR médiane (`results/memorization/nn_grid.csv`), chacune avec son plus proche voisin réel de même classe
+(valeurs brutes dans `results/memorization/nn_pairs.csv`). Sur
+128 paires, 16 sont sous le seuil τ, et ce sont toutes des
+minima SMOTE (16 sur 16) :
+l'interpolation entre deux voisins très proches donne une ligne quasi identique au train. Ce n'est pas une copie
+systématique : sur l'ensemble des lignes, le taux de quasi-doublons de SMOTE (0,092
+en N50, 0,095 en N200) reste du niveau de celui du réel jamais vu
+(0,100). Aucune paire GAN n'approche le seuil : la paire la plus proche est à
+464 fois τ pour C (N50) et à au moins
+10 267 (B) et
+12 931 (A) fois τ ; visuellement, les
+lignes A et B diffèrent nettement de leur voisin, celles de C en restent proches sans le reproduire. La grille N200
+(`results/figures/nn_grid_N200.png`) est qualitativement identique.
+
+![Plus proches voisins, N50](../results/figures/nn_grid_N50.png)
 Contrôle des partitions (`results/memorization/split_overlap.json`) : aucun identifiant commun ; une seule ligne du
 test (BENIGN) est identique à une ligne du train sur les variables retenues (les deux diffèrent sur des variables
 écartées), 21 à 6 décimales près.
@@ -492,6 +541,12 @@ avec LightGBM), sans mémorisation. La pénalité de plausibilité réduit les v
 indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus simple ; un GAN ne se justifie que s'il
 apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les
 variables dérivées par construction.
+
+## Contributions des membres
+
+> **[À COMPLÉTER PAR LE GROUPE avant remise]** — indiquer pour chaque membre (ZAHID, ZITOUNI, KELLAL) les parties
+> réalisées (données et partition, générateurs A/B/C, évaluation utilité/fidélité/mémorisation, rédaction,
+> soutenance). Cette section ne doit pas être remplie par l'assistant de code.
 
 ## Déclarations
 
