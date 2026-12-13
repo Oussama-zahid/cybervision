@@ -6,7 +6,7 @@ fiche: Fiche 11
 authors: [ZAHID Oussama, ZITOUNI Ayoub, KELLAL Saad]
 by_label: "Réalisé par :"
 sup_label: "Encadré par :"
-supervisor: "[nom de l'encadrant(e) à compléter]"
+supervisor: "Mme Oumayma OUEDRHIRI"
 year: Année universitaire 2026-2027
 running: CyberVision Gen — Rapport de projet
 logo: report/assets/emsi_logo.jpg
@@ -17,7 +17,7 @@ creator: ZAHID Oussama, ZITOUNI Ayoub, KELLAL Saad
 
 # Remerciements {-}
 
-Nous remercions notre encadrant(e) pour le sujet proposé, pour sa disponibilité et pour les remarques qui nous ont
+Nous remercions notre encadrante, Mme Oumayma Ouedrhiri, pour le sujet proposé, pour sa disponibilité et pour les remarques qui nous ont
 poussés à être plus exigeants sur le protocole, en particulier sur la séparation stricte entre validation et test.
 
 Nous remercions également l'EMSI pour le cadre de travail et les ressources mises à notre disposition, ainsi que

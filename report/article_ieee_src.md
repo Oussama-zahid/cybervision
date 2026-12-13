@@ -343,7 +343,8 @@ ran the Bot diagnosis and produced the figures and tables. All authors wrote the
 
 # Acknowledgment {-}
 
-The code of this project was developed with the assistance of Claude Code (Anthropic); experimental choices were
+The authors thank their supervisor, Ms. Oumayma Ouedrhiri, for the subject and for her feedback on
+the evaluation protocol. The code of this project was developed with the assistance of Claude Code (Anthropic); experimental choices were
 validated by the authors, and every number in this paper is read from result files produced by the code when the
 document is generated. While diagnosing a LightGBM convergence problem on the first day, the distribution of test-set
 predictions was displayed; the fix was chosen on a training-set criterion, but we report that the test set was looked
