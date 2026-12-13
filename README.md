@@ -69,6 +69,14 @@ mémorisation, ablation, robustesse numérique). Les étapes longues sont relues
 recalculées. Source éditable : `notebooks/cybervision_gen.py` (format jupytext). Réexécution complète (≈ 20 min) :
 ouvrir le notebook dans VS Code ou Jupyter et tout exécuter, depuis le venv du projet.
 
+`notebooks/CyberVision_Gen_complet.ipynb` : **le projet complet de A à Z dans un seul fichier**. Tout le code y est
+écrit et commenté (aucun import de `src/`), et tout est recalculé depuis les CSV bruts dans `runs/notebook_complet/`
+(ingestion, nettoyage, partition, variables, contraintes, références, mini-entraînement, re-sélection d'un checkpoint,
+36 fichiers synthétiques, grilles LightGBM et forêt aléatoire, bootstrap apparié, fidélité, mémorisation, robustesse) ;
+chaque étape est comparée au fichier livré (bilan section 20). Les 12 entraînements GAN complets et les exécutions MLP
+sont relus par défaut ; `RECALCUL_COMPLET = True` les refait (≈ 9-10 h). Exécution standard ≈ 1 h. Source :
+`notebooks/cybervision_gen_complet.py`.
+
 ### Démonstration courte (soutenance, ≈ 3 min)
 
 `.venv/Scripts/python scripts/demo.py --pause` (Entrée entre les étapes ; `--skip-tests` pour gagner 10 s) : tests, effectifs du
