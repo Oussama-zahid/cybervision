@@ -1,0 +1,10 @@
+{
+  "name": "slides",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Présentation de soutenance (scripts/27_build_slides.py -> build_deck.js -> report/soutenance.pptx)",
+  "type": "commonjs",
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}

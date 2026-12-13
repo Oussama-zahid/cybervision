@@ -38,3 +38,4 @@ Thumbs.db
 desktop.ini
 _repro/
 tools/docgen/node_modules/
+tools/slides/node_modules/
