@@ -67,8 +67,11 @@ def matches(x: float, dec: int, vals: list[float], pct: bool) -> bool:
 
 def check_source(src: str, lang: str = "fr") -> tuple[list[tuple[int, str, str]], int, int]:
     """Nombres saisis à la main dans une source à références : (non retrouvés, nombres contrôlés, références)."""
-    text = re.split(r"^#+ (?:Références|References)\s*$", src, flags=re.M)[0]
+    text = re.split(r"^#+ (?:Références|References)\b.*$", src, flags=re.M)[0]
     text = re.sub(r"\{\{[a-z]+:[^}]*\}\}", " ", text)  # références résolues depuis results/
+    # balisage de scripts/25_build_docs.py : directives, renvois, étiquettes et attributs
+    text = re.sub(r"^:::.*$", " ", text, flags=re.M)
+    text = re.sub(r"\[\[[a-z]+:[\w-]+\]\]|\{[#.][^}]*\}|\{-\}", " ", text)
     text = re.sub(r"`[^`]*`|\([^)]*\.(?:png|jpg)\)(?:\{[^}]*\})?|\[\d+(?:[–-]\d+)?(?:, ?\d+)*\]", " ", text)
     pattern = NUM_TEXT_EN if lang == "en" else NUM_TEXT
     vals = corpus_values()
