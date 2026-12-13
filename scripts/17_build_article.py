@@ -13,7 +13,9 @@ dans les fichiers de résultats.
 - {{count:CHEMIN|FILTRES}}               -> nombre de lignes d'un CSV (col=val ; col^=préfixe)
 - {{agg:CHEMIN|FILTRES|COL|min|FMT}}      -> agrégat (min, max, mean) d'une colonne sur les lignes filtrées
 - {{json:CHEMIN|cle.sous_cle|FMT}}       -> valeur d'un JSON
-REG : N50 ou N200. FMT : format Python (.3f, +.4f, int, pct1 = pourcentage à 1 décimale) ; virgule décimale.
+REG : N50 ou N200. FMT : format Python (.3f, +.4f, int, pct1 = pourcentage à 1 décimale) ; virgule décimale en
+français, point décimal (et virgule des milliers) en anglais : build(src, lang="en") — utilisé par
+scripts/25_build_docs.py pour l'article IEEE.
 Usage : python scripts/17_build_article.py
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.utils import ROOT  # noqa: E402
 
 REG = {"N50": "reduced_N50", "N200": "reduced_N200"}
+LANG = "fr"  # langue de formatage des nombres (fr : virgule décimale ; en : point décimal)
 PLACEHOLDER = re.compile(r"\{\{([a-z]+):([^}]*)\}\}")
 
 
@@ -41,12 +44,13 @@ def csv(path: str) -> pd.DataFrame:
 
 
 def fmt(x: float, spec: str) -> str:
-    """Formate au style français (virgule décimale, espace insécable pour les milliers)."""
+    """Formate selon LANG : français (virgule décimale, espace insécable des milliers) ou anglais (point
+    décimal, virgule des milliers) ; signe moins typographique dans les deux cas."""
     if spec == "int":
-        return f"{int(round(x)):,}".replace(",", " ")
-    if spec.startswith("pct"):
-        return f"{100 * x:.{int(spec[3:])}f}".replace(".", ",").replace("-", "−")
-    return format(x, spec).replace(".", ",").replace("-", "−")
+        s = f"{int(round(x)):,}"
+        return s if LANG == "en" else s.replace(",", " ")
+    s = f"{100 * x:.{int(spec[3:])}f}" if spec.startswith("pct") else format(x, spec)
+    return (s if LANG == "en" else s.replace(".", ",")).replace("-", "−")
 
 
 def one(df: pd.DataFrame, filters: dict[str, object], what: str) -> pd.Series:
@@ -128,9 +132,14 @@ def resolve(kind: str, arg: str) -> str:
     raise ValueError(f"référence inconnue : {kind}")
 
 
-def build(src: str) -> str:
+def build(src: str, lang: str = "fr") -> str:
     """Remplace toutes les références ; échoue si l'une est introuvable ou ambiguë."""
-    out = PLACEHOLDER.sub(lambda m: resolve(m.group(1), m.group(2)), src)
+    global LANG
+    LANG = lang
+    try:
+        out = PLACEHOLDER.sub(lambda m: resolve(m.group(1), m.group(2)), src)
+    finally:
+        LANG = "fr"
     assert "{{" not in out, "référence non résolue"
     return out
 
