@@ -77,8 +77,9 @@ ouvrir le notebook dans VS Code ou Jupyter et tout exécuter, depuis le venv du 
 écrit et commenté (aucun import de `src/`), et tout est recalculé depuis les CSV bruts dans `runs/notebook_complet/`
 (ingestion, nettoyage, partition, variables, contraintes, références, mini-entraînement, re-sélection d'un checkpoint,
 36 fichiers synthétiques, grilles LightGBM et forêt aléatoire, bootstrap apparié, fidélité, mémorisation, robustesse) ;
-chaque étape est comparée au fichier livré (bilan section 20). Les 12 entraînements GAN complets et les exécutions MLP
-sont relus par défaut ; `RECALCUL_COMPLET = True` les refait (≈ 9-10 h). Exécution standard ≈ 1 h. Source :
+chaque étape est comparée au fichier livré (bilan section 20 : 26 vérifications identiques). Les 12 entraînements GAN
+complets, les exécutions MLP et les 112 réentraînements de l'étude de robustesse sont relus par défaut ;
+`RECALCUL_COMPLET = True` les refait (≈ 11 h). Exécution standard ≈ 45 min. Source :
 `notebooks/cybervision_gen_complet.py`.
 
 ### Démonstration courte (soutenance, ≈ 3 min)

@@ -49,15 +49,17 @@
 # versionné) : les fichiers livrés du projet ne sont jamais écrasés. À chaque étape, le résultat recalculé est
 # **comparé** au fichier livré correspondant ; le bilan de toutes ces vérifications est donné à la section 20.
 #
-# Deux calculs très longs ne sont pas refaits par défaut (interrupteur `RECALCUL_COMPLET` ci-dessous) :
+# Trois calculs très longs ne sont pas refaits par défaut (interrupteur `RECALCUL_COMPLET` ci-dessous) :
 #
 # - les **12 entraînements complets** des GAN (20 000 itérations chacun, ≈ 6 h 30 de GPU au total) : le notebook
 #   fait un **mini-entraînement en direct** qui passe par **exactement la même fonction** (entraînement, instantanés,
 #   sélection sur la validation), puis utilise les poids livrés (`runs/gan/`) ;
 # - les **exécutions MLP** de la grille d'utilité (≈ 1 h 40 de CPU) : leurs prédictions livrées
-#   (`runs/utility_preds/`) sont relues ; toutes les exécutions **LightGBM** et **forêt aléatoire** sont refaites.
+#   (`runs/utility_preds/`) sont relues ; toutes les exécutions **LightGBM** et **forêt aléatoire** sont refaites ;
+# - les **112 réentraînements décalés d'un ulp** de l'étude de robustesse (≈ 1 h 30 de CPU, section 18.1) : relus,
+#   8 d'entre eux étant refaits en direct comme contrôle.
 #
-# Avec `RECALCUL_COMPLET = True`, tout est refait (≈ 9 à 10 h sur la machine du projet). Les entraînements GAN sur
+# Avec `RECALCUL_COMPLET = True`, tout est refait (≈ 11 h sur la machine du projet). Les entraînements GAN sur
 # GPU ne sont pas déterministes au bit près : les chiffres obtenus seraient alors proches, mais pas identiques, à
 # ceux de l'article.
 #
@@ -2459,7 +2461,7 @@ check("recouvrements entre partitions", OVERLAP == {k: v for k, v in read_json(R
 display(pd.Series(OVERLAP, name="lignes communes").to_frame())
 
 full_keys, test_keys = row_keys(TRAIN_FULL.raw, FEATURES), row_keys(TEST.raw, FEATURES)
-rows, TAUS, DCR_SAMPLES = [], {}, []
+rows, TAUS, DCR_SAMPLES, NN_CAND = [], {}, [], {}
 for regime in M["regimes"]:
     train, val = TRAINS[regime], VALS[regime]
     mv = np.isin(val.y, RARE)
@@ -2475,6 +2477,7 @@ for regime in M["regimes"]:
         for s in UCFG["seeds"]:
             dsyn = load_synthetic(generator_run(regime, v), 4, s)
             cand[(v, s)] = (TF.transform(dsyn).astype(np.float32), dsyn["y"].to_numpy(np.int64), dsyn)
+    NN_CAND[regime] = {v: cand[(v, 0)] for v in ("smote", "A", "B", "C")}  # graine 0 : grille des plus proches voisins (16.1)
     for (variant, s), (Zs, ys, raw) in cand.items():
         dd = dcr_by_class(Zs, ys, train.Z, train.y, RARE)
         keys = row_keys(raw, FEATURES)
@@ -2508,6 +2511,68 @@ for ax, reg in zip(axes, M["regimes"]):
     ax.set_title(f"{reg.replace('reduced_', '')} (pointillés : seuil τ)")
 axes[0].set_ylabel("proportion cumulée"); axes[0].legend(fontsize=7)
 plt.tight_layout(); plt.show()
+
+# %% [markdown]
+# ### 16.1 Grille des plus proches voisins
+#
+# Les statistiques de DCR résument des milliers de lignes ; on regarde aussi les **pires cas**.
+#
+# **[Exécution]** Pour chaque régime, méthode (r = 4, graine 0) et classe rare, on retient le flux synthétique le
+# **plus proche** du train réduit (DCR minimale) et un flux de **DCR médiane**, chacun avec son plus proche voisin
+# réel d'entraînement de la même classe. Le rapport DCR / τ dit à quelle distance du seuil de quasi-doublon on se
+# trouve (< 1 : sous le seuil).
+
+# %%
+NN_ROWS, NN_MATS = [], {}
+for regime in M["regimes"]:
+    train, tau = TRAINS[regime], TAUS[regime]
+    for v, (Zs, ys, _raw) in NN_CAND[regime].items():
+        for c in RARE:
+            q, r = np.flatnonzero(ys == c), np.flatnonzero(train.y == c)
+            dist, idx = NearestNeighbors(n_neighbors=1).fit(train.Z[r]).kneighbors(Zs[q])
+            dist, idx = dist[:, 0], r[idx[:, 0]]
+            order = np.argsort(dist, kind="stable")
+            for kind, i in (("min", order[0]), ("median", order[len(order) // 2])):
+                NN_ROWS.append({"regime": regime, "variant": v, "class": CLASSES[c], "kind": kind, "dcr": float(dist[i]),
+                                "tau": tau, "dcr_over_tau": float(dist[i]) / tau, "below_tau": bool(dist[i] <= tau)})
+                if kind == "min":
+                    NN_MATS[(regime, v, c)] = (Zs[q[i]], train.Z[idx[i]])
+NN = pd.DataFrame(NN_ROWS)
+ref_nn = pd.read_csv(ROOT / "results/memorization/nn_grid.csv")
+check("grille des plus proches voisins (DCR min/médiane)", len(NN) == len(ref_nn)
+      and bool(np.allclose(NN["dcr"], ref_nn["dcr"], rtol=1e-6, atol=1e-9)) and bool((NN["below_tau"] == ref_nn["below_tau"]).all()),
+      f"écart max {np.abs(NN['dcr'] - ref_nn['dcr']).max():.1e}")
+display(NN.groupby(["regime", "variant", "kind"], sort=False)
+        .agg(paires=("dcr", "size"), sous_tau=("below_tau", "sum"), dcr_sur_tau_min=("dcr_over_tau", "min"),
+             dcr_sur_tau_max=("dcr_over_tau", "max")).round(3))
+print("paires sous τ :", int(NN["below_tau"].sum()), "/", len(NN))
+
+# %%
+for regime in M["regimes"]:
+    fig, axes = plt.subplots(len(RARE), 8, figsize=(8.4, len(RARE) * 1.2))
+    for i, c in enumerate(RARE):
+        for j, v in enumerate(["smote", "A", "B", "C"]):
+            zs, zr = NN_MATS[(regime, v, c)]
+            d = NN[(NN.regime == regime) & (NN.variant == v) & (NN["class"] == CLASSES[c]) & (NN.kind == "min")]["dcr"].iloc[0]
+            for k, (z, t) in enumerate([(zs, f"{AUG_LABEL[v]} synth."), (zr, "voisin réel")]):
+                ax = axes[i, 2 * j + k]
+                ax.imshow(to_matrix(z[None, :])[0], cmap=DIVERGING, vmin=-3, vmax=3)
+                ax.set_xticks([]); ax.set_yticks([])
+                if i == 0:
+                    ax.set_title(t, fontsize=7)
+                if k == 1:
+                    ax.set_xlabel(f"DCR {d:.3g}", fontsize=6)
+        axes[i, 0].set_ylabel(CLASSES[c], fontsize=6, rotation=0, ha="right", va="center")
+    fig.suptitle(f"{regime.replace('reduced_', 'N = ')} : flux synthétique le plus proche du train et son voisin réel ; "
+                 f"τ = {TAUS[regime]:.3g}", fontsize=8)
+    plt.tight_layout(); plt.show()
+
+# %% [markdown]
+# **Lecture.** Seules les paires SMOTE de DCR minimale passent sous le seuil : interpoler entre deux exemples très
+# proches redonne presque l'un d'eux. Sur l'ensemble des lignes, le taux de quasi-doublons de SMOTE reste pourtant du
+# niveau de celui du réel jamais vu (tableau ci-dessus, section 16). Aucune paire GAN n'approche le seuil : même le
+# flux C le plus proche reste à plusieurs centaines de fois τ, A et B à plusieurs milliers ; visuellement, les flux
+# A et B diffèrent nettement de leur voisin, ceux de C en restent proches sans le reproduire.
 
 # %% [markdown]
 # ## 17. Ablation de la variante C
@@ -2574,13 +2639,136 @@ for mod, g in d50.groupby("model"):
           f"pour ce classifieur ({amp_model[mod]:.4f}).")
 
 # %% [markdown]
+# ### 18.1 Étude complète : toutes les exécutions avec augmentation
+#
+# L'expérience ci-dessus ne couvre que deux méthodes et une graine. L'étude complète (`scripts/20_robustness.py`)
+# refait **chaque** exécution N50 avec augmentation (SMOTE, A, B, C × r ∈ {1, 4} × LightGBM, MLP × 3 graines)
+# avec les lignes ajoutées décalées de +1 et −1 ulp, plus un contraste N200 (r = 4, graine 0) : 112 réentraînements,
+# ≈ 1 h 30. **[Relu]** Ses résultats sont relus par défaut (recalculés en mode `RECALCUL_COMPLET`) ; les 8
+# exécutions refaites ci-dessus servent de contrôle. **[Exécution]** Les amplitudes et la stabilité des
+# comparaisons sont recalculées ici à partir des exécutions.
+
+# %%
+ROB_PLAN = {"reduced_N50": {"ratios": [1, 4], "seeds": [0, 1, 2]}, "reduced_N200": {"ratios": [4], "seeds": [0]}}
+ROB_SHIFTS = {"+1ulp": np.inf, "-1ulp": -np.inf}
+
+
+def added_rows(regime, aug, ratio, seed):
+    """Lignes ajoutées par la grille d'utilité pour cette exécution (espace normalisé)."""
+    if aug == "smote":
+        return smote_rows(TRAINS[regime], ratio, seed)
+    dsyn = load_synthetic(generator_run(regime, aug), ratio, seed)
+    return TF.transform(dsyn).astype(np.float32), dsyn["y"].to_numpy(np.int64)
+
+
+if RECALCUL_COMPLET:
+    t0, rows = time.time(), []
+    for regime, plan in ROB_PLAN.items():
+        for aug in ["smote", "A", "B", "C"]:
+            for ratio in plan["ratios"]:
+                for model in ["lgbm", "mlp"]:
+                    for seed in plan["seeds"]:
+                        Za, ya = added_rows(regime, aug, ratio, seed)
+                        for shift, direction in ROB_SHIFTS.items():
+                            Z, y = concat_synthetic(TRAINS[regime].Z, TRAINS[regime].y, np.nextafter(Za, np.float32(direction)), ya)
+                            set_seed(seed)
+                            pred = make_classifier(model, seed, UCFG["classifiers"][model]).fit(Z, y).predict(TEST.Z)
+                            rec = per_class(confusion(TEST.y, pred, K))["recall"]
+                            rows.append({"regime": regime, "augmenter": aug, "ratio": ratio, "model": model, "seed": seed,
+                                         "shift": shift, **summary_metrics(TEST.y, pred, K, RARE),
+                                         **{f"recall[{CLASSES[c]}]": float(rec[c]) for c in RARE}})
+    ROB_RUNS = pd.DataFrame(rows)
+    ROB_RUNS.to_csv(WORK / "robustness_runs.csv", index=False)
+    print(f"durée : {time.time() - t0:.0f} s")
+else:
+    ROB_RUNS = pd.read_csv(ROOT / "results/robustness/runs.csv")
+print(len(ROB_RUNS), "réentraînements décalés")
+
+# contrôle : les 8 exécutions refaites plus haut (SMOTE et C, r = 4, graine 0) doivent être identiques
+lab = {"+1 ulp": "+1ulp", "−1 ulp": "-1ulp"}
+ctl = ROB[ROB["lignes ajoutées"].isin(list(lab))].assign(
+    shift=lambda d: d["lignes ajoutées"].map(lab), augmenter=lambda d: d["augmentation"].map({"SMOTE": "smote", "C": "C"}))
+ctl = ctl.merge(ROB_RUNS[(ROB_RUNS.regime == "reduced_N50") & (ROB_RUNS.ratio == 4) & (ROB_RUNS.seed == 0)],
+                left_on=["augmenter", "classifieur", "shift"], right_on=["augmenter", "model", "shift"])
+check("robustesse : 8 exécutions décalées refaites", len(ctl) == 8 and bool(np.allclose(ctl["F1 macro"], ctl["f1_macro"], rtol=0, atol=1e-12)),
+      f"écart max {np.abs(ctl['F1 macro'] - ctl['f1_macro']).max():.1e}")
+
+# %%
+keys = ["regime", "augmenter", "ratio", "model", "seed"]
+GRID_RUNS = pd.read_csv(ROOT / "results/utility/main/runs.csv")
+g0 = GRID_RUNS.merge(ROB_RUNS[keys].drop_duplicates(), on=keys)
+ROB_ALL = pd.concat([g0[[c for c in ROB_RUNS.columns if c in g0.columns]].assign(shift="0"), ROB_RUNS], ignore_index=True)
+
+amp_rows = []
+for (reg, aug, ratio, model), g in ROB_ALL.groupby(["regime", "augmenter", "ratio", "model"], sort=False):
+    per_run = g.groupby("seed")["f1_macro"].agg(lambda v: v.max() - v.min())
+    by_shift = g.groupby("shift")["f1_macro"].mean()
+    slow = g.groupby("seed")["recall[DoS Slowhttptest]"].agg(lambda v: v.max() - v.min())
+    amp_rows.append({"regime": reg, "augmenter": aug, "ratio": ratio, "model": model, "n_seeds": g["seed"].nunique(),
+                     "f1_grid_mean": by_shift["0"], "f1_plus_mean": by_shift["+1ulp"], "f1_minus_mean": by_shift["-1ulp"],
+                     "amp_seedmean": by_shift.max() - by_shift.min(), "amp_run_max": per_run.max(),
+                     "amp_run_mean": per_run.mean(), "amp_recall_slowhttptest_max": slow.max()})
+AMP = pd.DataFrame(amp_rows)
+ref_amp = pd.read_csv(ROOT / "results/robustness/amplitude.csv")
+num = [c for c in AMP.columns if c.startswith(("f1_", "amp_"))]
+check("robustesse : amplitudes (± 1 ulp)", len(AMP) == len(ref_amp)
+      and bool(np.allclose(AMP[num].to_numpy(float), ref_amp[num].to_numpy(float), rtol=0, atol=1e-12)))
+display(AMP[["regime", "augmenter", "ratio", "model", "f1_grid_mean", "f1_plus_mean", "f1_minus_mean", "amp_seedmean",
+             "amp_run_max", "amp_recall_slowhttptest_max"]].round(4))
+
+# %% [markdown]
+# **[Exécution]** Stabilité de chaque comparaison appariée N50 de la section 14 : différence de F1 moyen (3 graines)
+# pour toutes les combinaisons de versions (telle quelle, +1 ulp, −1 ulp) des deux méthodes. Le signe est
+# « stable » s'il ne change jamais.
+
+# %%
+n50 = ROB_ALL[ROB_ALL.regime == "reduced_N50"]
+
+
+def versions(aug, ratio, model):
+    if aug == "none":  # aucune ligne ajoutée : une seule version
+        return [GRID_RUNS[(GRID_RUNS.regime == "reduced_N50") & (GRID_RUNS.augmenter == "none") & (GRID_RUNS.model == model)]["f1_macro"].mean()]
+    return n50[(n50.augmenter == aug) & (n50.ratio == ratio) & (n50.model == model)].groupby("shift")["f1_macro"].mean().tolist()
+
+
+st_rows = []
+for r in PAIRED[PAIRED.regime == "reduced_N50"].itertuples():
+    diffs = [x - y for x in versions(r.a, r.ratio, r.model) for y in versions(r.b, r.ratio, r.model)]
+    st_rows.append({"model": r.model, "ratio": r.ratio, "comparaison": r.comparaison, "f1_macro_diff": r.f1_macro_diff,
+                    "f1_macro_p_holm": r.f1_macro_p_holm, "diff_min": min(diffs), "diff_max": max(diffs),
+                    "sign_stable": bool(min(diffs) > 0 or max(diffs) < 0)})
+STAB = pd.DataFrame(st_rows)
+ref_st = pd.read_csv(ROOT / "results/robustness/paired_stability.csv")
+check("robustesse : stabilité des 24 comparaisons N50", len(STAB) == len(ref_st)
+      and bool(np.allclose(STAB[["diff_min", "diff_max"]].to_numpy(), ref_st[["diff_min", "diff_max"]].to_numpy(), rtol=0, atol=1e-12))
+      and bool((STAB["sign_stable"] == ref_st["sign_stable"]).all()))
+display(STAB.round(4))
+sig = STAB["f1_macro_p_holm"] < 0.05
+print(f"signe stable : {int(STAB['sign_stable'].sum())} / {len(STAB)} ; significatifs après Holm : {int(sig.sum())}, "
+      f"dont {int((sig & ~STAB['sign_stable']).sum())} de signe instable")
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+yy = np.arange(len(STAB))[::-1]
+col = np.where(STAB["sign_stable"], SERIES[0], SERIES[1])
+ax.hlines(yy, STAB["diff_min"], STAB["diff_max"], color=col, lw=3)
+ax.scatter(STAB["f1_macro_diff"], yy, color="#222222", s=14, zorder=3, label="écart de la grille")
+ax.axvline(0, color="#666666", lw=0.8)
+ax.set_yticks(yy); ax.set_yticklabels([f"{m} r={r} : {c}" for m, r, c in zip(STAB.model, STAB.ratio, STAB.comparaison)], fontsize=7)
+ax.set_xlabel("différence de F1 macro (bleu : signe stable ; orange : signe instable sous ± 1 ulp)")
+ax.set_title("N50 : intervalle des écarts sur toutes les versions décalées"); ax.legend(fontsize=7, loc="lower left")
+plt.tight_layout(); plt.show()
+
+# %% [markdown]
 # **Lecture.** En régime N50, la classe **DoS Slowhttptest** (50 exemples réels) est à la limite de deux régimes de
 # décision : un décalage d'un ulp des lignes ajoutées suffit à faire basculer son rappel, donc le F1 macro. Les
 # intervalles de confiance et les tests appariés de la section 14 ne mesurent que l'aléa du test et des graines de
 # classifieur : ils **ne capturent pas** cette instabilité. En N50, les écarts entre méthodes inférieurs à
 # l'amplitude ci-dessus ne doivent pas être interprétés comme des différences réelles, même « significatifs » après
-# correction de Holm. Les conclusions robustes sont celles qui ne dépendent pas de l'utilité fine en N50 :
-# fidélité, plausibilité, mémorisation, ablation.
+# correction de Holm. L'étude complète le confirme : seules 7 des 24 comparaisons N50 gardent leur signe
+# (SMOTE − réel seul ; C − réel seul et C − B avec le MLP), et 14 des 21 écarts significatifs peuvent changer de
+# signe, dont **toutes** les comparaisons C − SMOTE. En N200, l'amplitude est bien plus faible. Les conclusions
+# robustes sont donc : SMOTE et C (avec le MLP) améliorent le réel seul en N50 ; C fait jeu égal avec SMOTE ; et
+# tout ce qui ne dépend pas de l'utilité fine en N50 (fidélité, plausibilité, mémorisation, ablation).
 
 # %% [markdown]
 # ## 19. Temps de calcul
@@ -2615,10 +2803,11 @@ for p in sorted(WORK.glob("*/*")):
 # - la variante **C** est nettement plus fidèle que A et B ; l'ablation attribue ce gain au **tirage équilibré**,
 #   la tête auxiliaire n'apportant pas d'amélioration nette ;
 # - en régime N50, C améliore le détecteur par rapport au réel seul dans la grille, mais **pas de façon nette par
-#   rapport à SMOTE**, référence simple et difficile à battre ; ces écarts fins sont du même ordre que l'instabilité
-#   numérique mesurée à la section 18 ;
-# - aucune mémorisation : aucun doublon exact ni quasi-doublon, et les flux synthétiques sont plus éloignés du train
-#   que ne l'est du réel nouveau.
+#   rapport à SMOTE**, référence simple et difficile à battre ; le signe de l'écart C − SMOTE change sous un
+#   décalage d'un ulp des lignes ajoutées, et seul le gain de C sur le réel seul avec le MLP y résiste (section 18) ;
+# - aucune mémorisation par les GAN : aucun doublon exact ni quasi-doublon, et même leurs flux les plus proches
+#   restent à des centaines de fois le seuil (section 16.1), alors que SMOTE produit quelques quasi-doublons par
+#   interpolation.
 #
 # **Ce qui ne fonctionne pas** :
 # - A et B n'apportent pas de gain constant ; le discriminateur sépare presque parfaitement réel et synthétique
