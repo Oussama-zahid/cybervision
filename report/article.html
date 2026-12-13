@@ -29,15 +29,21 @@ sélections (checkpoint, λ) sont faites sur la validation. Sur le test réel, A
 N = 50, alors que C améliore le F1 macro de +0,013 (LightGBM) à
 +0,060 (MLP) par rapport au réel seul et fait jeu égal avec SMOTE
 (−0,009 à +0,009 selon le classifieur et
-le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Aucun générateur
+le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Une perturbation
+d'un ulp (float32) des seules lignes ajoutées révèle toutefois qu'à N = 50 l'utilité est numériquement instable :
+seuls 7 des 24 écarts appariés gardent leur signe ; le gain de C sur
+le réel seul n'est robuste qu'avec le MLP, et le signe de l'écart C − SMOTE n'est pas établi. Aucun générateur
 ne produit pour autant des flux réalistes au sens strict : un discriminateur les sépare du réel avec une AUC de
 0,999 à 1,000, et les égalités comptables (débits, moyennes) sont
 violées sur ≈ 100 % des lignes ; la pénalité de B ne réduit que les
-violations d'ordre. Aucune mémorisation n'est détectée (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
+violations d'ordre. Aucun GAN ne mémorise ses exemples (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
 obtenus avec LightGBM subsistent (A − réel : +0,013 à
 +0,014 ; C − réel : +0,004 à
-+0,014), sans lien avec la fidélité. Le résultat principal est donc négatif pour
++0,014 ; le plus petit est inférieur à l'amplitude numérique mesurée en N200),
+sans lien avec la fidélité. Le résultat principal est donc négatif pour
 l'hypothèse « un GAN plus plausible est plus utile » et nuancé pour l'hypothèse « un GAN fait mieux que SMOTE ».</p>
+<p><strong>Mots-clés</strong> — détection d'intrusion ; CIC-IDS2017 ; données tabulaires synthétiques ; WGAN-GP conditionnel ;
+classes rares ; augmentation de données ; contraintes de plausibilité ; mémorisation (DCR) ; partition temporelle.</p>
 <h2>1. Introduction</h2>
 <p>Les jeux de données de détection d'intrusion sont très déséquilibrés : quelques classes d'attaque ne comptent que
 quelques centaines de flux, contre des millions de flux bénins. L'augmentation de données est une réponse classique,
@@ -56,6 +62,28 @@ CIC-IDS2017 [1], avec représentation des flux en matrices 8×8. Nos questions s
   ingrédient en est responsable ?</li>
 <li><strong>Q4 (risques)</strong> — les générateurs mémorisent-ils les quelques exemples d'entraînement ?</li>
 </ul>
+<h3>Travaux connexes</h3>
+<p><strong>Jeu de données.</strong> CIC-IDS2017 [1] fournit des flux étiquetés extraits par CICFlowMeter à partir de captures d'une
+semaine de trafic réel et d'attaques jouées sur un banc d'essai. Engelen et al. [2] y ont relevé des erreurs de
+construction des flux et d'étiquetage ; nous utilisons les fichiers d'origine et en tenons compte dans le nettoyage
+(§2.5) et l'analyse des échecs (§6.5).</p>
+<p><strong>Sur-échantillonnage par interpolation.</strong> SMOTE [3] crée des exemples minoritaires par interpolation linéaire entre
+un exemple et l'un de ses k plus proches voisins de la même classe. Simple et sans entraînement, c'est la référence
+naturelle d'une augmentation à quantité égale ; par construction, ses lignes restent dans l'enveloppe des exemples
+d'entraînement.</p>
+<p><strong>GAN et GAN conditionnels.</strong> Le WGAN [4] remplace la divergence de Jensen-Shannon par la distance de Wasserstein,
+estimée par un critique contraint à être 1-lipschitzien ; le WGAN-GP [5] impose cette contrainte par une pénalité de
+gradient plutôt que par écrêtage des poids, ce qui stabilise l'apprentissage. L'AC-GAN [6] ajoute au discriminateur
+une tête qui prédit la classe, afin de renforcer le conditionnement : c'est l'ingrédient (ii) de notre variante C.</p>
+<p><strong>GAN pour données tabulaires.</strong> CTGAN [7] adapte les GAN aux tables mixtes (normalisation par mode des variables
+continues, vecteur conditionnel) et équilibre les catégories rares par un échantillonnage conditionnel à
+l'entraînement ; notre tirage équilibré des classes (ingrédient (i) de C) applique la même idée à l'étiquette
+d'attaque. Évaluer la confidentialité de données synthétiques par la distance au plus proche enregistrement réel
+(DCR) est une pratique courante, que nous reprenons en calant le seuil sur la validation.</p>
+<p><strong>Positionnement.</strong> Par rapport à ces travaux, nous (i) ajoutons une pénalité de plausibilité différentiable dérivée
+d'un catalogue de contraintes vérifiées sur le réel, (ii) évaluons utilité, fidélité, plausibilité et mémorisation
+sur une partition temporelle gelée avec très peu d'exemples (N = 50 et N = 200 par classe rare), toutes les
+sélections étant faites sur la validation, et (iii) isolons par ablation l'ingrédient responsable du gain de C.</p>
 <h2>2. Données et protocole</h2>
 <h3>2.1 Données, nettoyage, classes</h3>
 <p>Nous utilisons les 8 fichiers CSV « TrafficLabelling » de CIC-IDS2017 (85 colonnes, 2 830 743 lignes lues ;
@@ -634,7 +662,8 @@ pour A).</p>
 <p>Comparaisons appariées principales (tableau 5 complet en annexe) :</p>
 <ul>
 <li><strong>N = 50</strong> — C − réel seul : +0,0129 (LightGBM r = 1), +0,0129 (r = 4),
-  +0,0549 (MLP r = 1), +0,0599 (MLP r = 4), tous significatifs après Holm.
+  +0,0549 (MLP r = 1), +0,0599 (MLP r = 4), tous significatifs après Holm
+  (stabilité numérique de ces écarts : §5.7).
   C − SMOTE : −0,0061 et −0,0093 avec LightGBM (SMOTE meilleur),
   +0,0093 et +0,0047 avec le MLP (C meilleur). A et B n'apportent pas de gain
   cohérent : A − réel va de −0,0087 à +0,0182, et C − B vaut
@@ -1306,10 +1335,286 @@ sous le seuil fixé sur la validation, contre 0,100 pour du réel jamais vu. La 
 de A et B est 64 à 89 fois celle du réel jamais vu, celle
 de C 3,7 à 9,2 fois : les GAN produisent des lignes <em>hors</em>
 de la variété réelle plutôt que des copies. SMOTE, à l'inverse, est plus proche du train que du réel frais (rapport
-0,27 à 0,31), ce qui est attendu d'une interpolation.
+0,27 à 0,31), ce qui est attendu d'une interpolation.</p>
+<p><strong>Grille des plus proches voisins</strong> (<code>scripts/22_nn_grid.py</code>, r = 4, graine 0). Pour chaque classe rare et chaque
+méthode, nous retenons la ligne synthétique la plus proche du train réduit (DCR minimale, figure ci-dessous) et une
+ligne de DCR médiane (<code>results/memorization/nn_grid.csv</code>), chacune avec son plus proche voisin réel de même classe
+(valeurs brutes dans <code>results/memorization/nn_pairs.csv</code>). Sur
+128 paires, 16 sont sous le seuil τ, et ce sont toutes des
+minima SMOTE (16 sur 16) :
+l'interpolation entre deux voisins très proches donne une ligne quasi identique au train. Ce n'est pas une copie
+systématique : sur l'ensemble des lignes, le taux de quasi-doublons de SMOTE (0,092
+en N50, 0,095 en N200) reste du niveau de celui du réel jamais vu
+(0,100). Aucune paire GAN n'approche le seuil : la paire la plus proche est à
+464 fois τ pour C (N50) et à au moins
+10 267 (B) et
+12 931 (A) fois τ ; visuellement, les
+lignes A et B diffèrent nettement de leur voisin, celles de C en restent proches sans le reproduire. La grille N200
+(<code>results/figures/nn_grid_N200.png</code>) est qualitativement identique.</p>
+<p><img alt="Plus proches voisins, N50" src="../results/figures/nn_grid_N50.png" />
 Contrôle des partitions (<code>results/memorization/split_overlap.json</code>) : aucun identifiant commun ; une seule ligne du
 test (BENIGN) est identique à une ligne du train sur les variables retenues (les deux diffèrent sur des variables
 écartées), 21 à 6 décimales près.</p>
+<h3>5.7 Robustesse numérique de l'utilité (N50)</h3>
+<p>En préparant la soutenance, un MLP réentraîné sur « train N50 + C » ne redonnait pas exactement le F1 de la grille :
+un changement de version de pandas avait modifié certaines valeurs au dernier bit. Nous avons donc mesuré la
+sensibilité de l'utilité à une perturbation numériquement négligeable (<code>scripts/20_robustness.py</code>) : chaque
+exécution avec augmentation est refaite (même classifieur, même graine) après décalage des <strong>seules lignes
+ajoutées</strong> d'un ulp float32 vers le haut, puis vers le bas ; les lignes réelles ne changent pas. Cela représente
+112 réentraînements : en N50, les 4 méthodes × 2 ratios × 2 classifieurs × 3 graines ; en N200, r = 4
+et une graine, à titre de contraste. L'analyse est faite a posteriori sur le test, sans aucune sélection.</p>
+<p><strong>Amplitude.</strong> En N50, le F1 macro d'une exécution varie jusqu'à 0,042 (LightGBM) et
+0,066 (MLP), et la moyenne sur trois graines jusqu'à 0,021 et
+0,041 : c'est l'ordre de grandeur des écarts entre méthodes. La variation passe surtout par
+DoS Slowhttptest, dont le rappel varie jusqu'à 0,82 (MLP) et
+0,42 (LightGBM) d'une version à l'autre : cette classe est à la frontière de
+deux régimes de décision. En N200, l'amplitude par exécution reste de 0,008 (LightGBM) et
+0,012 (MLP).</p>
+<p><strong>Tableau 9 — N = 50 : différences de F1 macro (moyenne de 3 graines) sous un décalage d'un ulp des lignes ajoutées</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Modèle</th>
+<th style="text-align: right;">r</th>
+<th style="text-align: left;">Comparaison</th>
+<th style="text-align: left;">Δ F1 grille</th>
+<th style="text-align: right;">p Holm</th>
+<th style="text-align: left;">Δ min ; max (± 1 ulp)</th>
+<th style="text-align: left;">Signe stable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,013</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,006 ; +0,013</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">−0,006</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,025 ; +0,015</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,017</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,018 ; +0,017</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,001</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,017 ; +0,014</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,003</td>
+<td style="text-align: right;">0,572</td>
+<td style="text-align: left;">−0,003 ; +0,014</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,019</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,002 ; +0,019</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,013</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,005 ; +0,013</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">−0,009</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,027 ; +0,005</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,020</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,016 ; +0,020</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">+0,001</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">−0,014 ; +0,020</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,009</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,009 ; +0,007</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,022</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,008 ; +0,022</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,055</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,029 ; +0,055</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,009</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,016 ; +0,030</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,047</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,010 ; +0,054</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">+0,011</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,022 ; +0,038</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">−0,004</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,018 ; +0,022</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,046</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,025 ; +0,046</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − réel seul</td>
+<td style="text-align: left;">+0,060</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,044 ; +0,060</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − SMOTE</td>
+<td style="text-align: left;">+0,005</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,015 ; +0,005</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">C − B</td>
+<td style="text-align: left;">+0,050</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,017 ; +0,050</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">B − A</td>
+<td style="text-align: left;">−0,009</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,009 ; +0,033</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">A − réel seul</td>
+<td style="text-align: left;">+0,018</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">−0,006 ; +0,018</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">SMOTE − réel seul</td>
+<td style="text-align: left;">+0,055</td>
+<td style="text-align: right;">0,000</td>
+<td style="text-align: left;">+0,055 ; +0,059</td>
+<td style="text-align: left;">oui</td>
+</tr>
+</tbody>
+</table>
+<p>Δ min ; max : sur toutes les combinaisons de versions (telle quelle, +1 ulp, −1 ulp) des deux méthodes. Source : <code>results/robustness/paired_stability.csv</code> (scripts/20_robustness.py).</p>
+<p><strong>Stabilité des conclusions.</strong> Pour chacune des 24 comparaisons N50, nous recalculons la différence de
+F1 moyen pour toutes les combinaisons de versions des deux méthodes (tableau 9). Seules 7
+gardent leur signe : SMOTE − réel seul (MLP r = 1 et 4, LightGBM r = 4), C − réel seul et C − B avec le MLP
+(r = 1 et 4). Sur les 21 écarts significatifs après Holm,
+14 peuvent changer de signe. C'est le cas de toutes les comparaisons C − SMOTE
+(par exemple de −0,015 à +0,005 avec
+le MLP à r = 4), de C − réel seul avec LightGBM (−0,005 à
++0,013 à r = 4) et de tous les écarts impliquant A sans C.
+Les intervalles bootstrap et la correction de Holm ne couvrent que l'aléa du test et des graines de classifieur, pas
+cette instabilité. En N200, les gains LightGBM à r = 4 (A − réel seul +0,013,
+C − réel seul +0,014) dépassent l'amplitude mesurée ; ce résultat reste indicatif,
+car il repose sur une seule graine.</p>
 <h2>6. Analyse des échecs</h2>
 <h3>6.1 Les égalités ne sont jamais apprises</h3>
 <p>Les égalités relient des variables par des produits et quotients (débit = octets / durée) sur des échelles
@@ -1347,6 +1652,10 @@ La partition n'a pas été modifiée.</p>
 validation. La validation PortScan est par ailleurs une seule minute dense (537 flux avant réduction).</p>
 <h2>7. Limites et menaces à la validité</h2>
 <ul>
+<li><strong>Instabilité numérique en N50</strong> (§5.7) : décaler d'un ulp les lignes ajoutées change le F1 macro d'une exécution
+  jusqu'à 0,066. 14 des 21 écarts N50
+  significatifs après Holm n'ont pas un signe stable ; seules les conclusions de signe stable sont retenues. Le
+  contraste N200 ne porte que sur une graine.</li>
 <li><strong>Une seule graine par générateur</strong> : les IC bootstrap ne couvrent que l'aléa du test (et des 3 graines de
   classifieur), pas celui de l'entraînement du GAN ; des écarts de l'ordre de 0,005
   (C − SMOTE, MLP r = 4) sont donc fragiles malgré leur significativité nominale.</li>
@@ -1363,12 +1672,19 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
 </ul>
 <h2>8. Conclusion</h2>
 <p>Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est utile que si le conditionnement est
-renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE (meilleur avec un MLP, moins bon
-avec LightGBM), sans mémorisation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
+renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE, sans mémorisation. Le signe de
+l'écart C − SMOTE change sous une perturbation d'un ulp des lignes ajoutées ; seul le gain de C sur le réel seul avec
+le MLP résiste à cette perturbation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
 égalités et n'apporte pas d'utilité ; la tête AC-GAN n'apporte rien. Aucun générateur ne produit des flux
 indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus simple ; un GAN ne se justifie que s'il
 apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les
 variables dérivées par construction.</p>
+<h2>Contributions des membres</h2>
+<blockquote>
+<p><strong>[À COMPLÉTER PAR LE GROUPE avant remise]</strong> — indiquer pour chaque membre (ZAHID, ZITOUNI, KELLAL) les parties
+réalisées (données et partition, générateurs A/B/C, évaluation utilité/fidélité/mémorisation, rédaction,
+soutenance). Cette section ne doit pas être remplie par l'assistant de code.</p>
+</blockquote>
 <h2>Déclarations</h2>
 <ul>
 <li><strong>Usage du test.</strong> Lors du diagnostic d'une divergence de LightGBM (Jour 1), la répartition des prédictions sur le

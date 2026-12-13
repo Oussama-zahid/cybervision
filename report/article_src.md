@@ -19,14 +19,18 @@ sélections (checkpoint, λ) sont faites sur la validation. Sur le test réel, A
 N = 50, alors que C améliore le F1 macro de {{p:N50|lgbm|4|C|none|f1_macro_diff|+.3f}} (LightGBM) à
 {{p:N50|mlp|4|C|none|f1_macro_diff|+.3f}} (MLP) par rapport au réel seul et fait jeu égal avec SMOTE
 ({{p:N50|lgbm|4|C|smote|f1_macro_diff|+.3f}} à {{p:N50|mlp|1|C|smote|f1_macro_diff|+.3f}} selon le classifieur et
-le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Aucun générateur
+le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Une perturbation
+d'un ulp (float32) des seules lignes ajoutées révèle toutefois qu'à N = 50 l'utilité est numériquement instable :
+seuls {{json:results/robustness/summary.json|paired_n50.sign_stable|int}} des {{json:results/robustness/summary.json|paired_n50.n|int}} écarts appariés gardent leur signe ; le gain de C sur
+le réel seul n'est robuste qu'avec le MLP, et le signe de l'écart C − SMOTE n'est pas établi. Aucun générateur
 ne produit pour autant des flux réalistes au sens strict : un discriminateur les sépare du réel avec une AUC de
 {{f:heldout|N50|C|disc_auc}} à {{f:heldout|N200|A|disc_auc}}, et les égalités comptables (débits, moyennes) sont
 violées sur ≈ {{f:heldout|N50|C|viol_after:rows_any[equality]|pct0}} % des lignes ; la pénalité de B ne réduit que les
 violations d'ordre. Aucun GAN ne mémorise ses exemples (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
 obtenus avec LightGBM subsistent (A − réel : {{p:N200|lgbm|4|A|none|f1_macro_diff|+.3f}} à
 {{p:N200|lgbm|1|A|none|f1_macro_diff|+.3f}} ; C − réel : {{p:N200|lgbm|1|C|none|f1_macro_diff|+.3f}} à
-{{p:N200|lgbm|4|C|none|f1_macro_diff|+.3f}}), sans lien avec la fidélité. Le résultat principal est donc négatif pour
+{{p:N200|lgbm|4|C|none|f1_macro_diff|+.3f}} ; le plus petit est inférieur à l'amplitude numérique mesurée en N200),
+sans lien avec la fidélité. Le résultat principal est donc négatif pour
 l'hypothèse « un GAN plus plausible est plus utile » et nuancé pour l'hypothèse « un GAN fait mieux que SMOTE ».
 
 **Mots-clés** — détection d'intrusion ; CIC-IDS2017 ; données tabulaires synthétiques ; WGAN-GP conditionnel ;
@@ -250,7 +254,8 @@ pour A).
 Comparaisons appariées principales (tableau 5 complet en annexe) :
 
 - **N = 50** — C − réel seul : {{p:N50|lgbm|1|C|none}} (LightGBM r = 1), {{p:N50|lgbm|4|C|none}} (r = 4),
-  {{p:N50|mlp|1|C|none}} (MLP r = 1), {{p:N50|mlp|4|C|none}} (MLP r = 4), tous significatifs après Holm.
+  {{p:N50|mlp|1|C|none}} (MLP r = 1), {{p:N50|mlp|4|C|none}} (MLP r = 4), tous significatifs après Holm
+  (stabilité numérique de ces écarts : §5.7).
   C − SMOTE : {{p:N50|lgbm|1|C|smote}} et {{p:N50|lgbm|4|C|smote}} avec LightGBM (SMOTE meilleur),
   {{p:N50|mlp|1|C|smote}} et {{p:N50|mlp|4|C|smote}} avec le MLP (C meilleur). A et B n'apportent pas de gain
   cohérent : A − réel va de {{p:N50|lgbm|4|A|none}} à {{p:N50|mlp|4|A|none}}, et C − B vaut
@@ -343,6 +348,39 @@ Contrôle des partitions (`results/memorization/split_overlap.json`) : aucun ide
 test (BENIGN) est identique à une ligne du train sur les variables retenues (les deux diffèrent sur des variables
 écartées), {{json:results/memorization/split_overlap.json|train∩test:features_only:round6|int}} à 6 décimales près.
 
+### 5.7 Robustesse numérique de l'utilité (N50)
+
+En préparant la soutenance, un MLP réentraîné sur « train N50 + C » ne redonnait pas exactement le F1 de la grille :
+un changement de version de pandas avait modifié certaines valeurs au dernier bit. Nous avons donc mesuré la
+sensibilité de l'utilité à une perturbation numériquement négligeable (`scripts/20_robustness.py`) : chaque
+exécution avec augmentation est refaite (même classifieur, même graine) après décalage des **seules lignes
+ajoutées** d'un ulp float32 vers le haut, puis vers le bas ; les lignes réelles ne changent pas. Cela représente
+{{json:results/robustness/summary.json|n_runs_shifted|int}} réentraînements : en N50, les 4 méthodes × 2 ratios × 2 classifieurs × 3 graines ; en N200, r = 4
+et une graine, à titre de contraste. L'analyse est faite a posteriori sur le test, sans aucune sélection.
+
+**Amplitude.** En N50, le F1 macro d'une exécution varie jusqu'à {{json:results/robustness/summary.json|n50.lgbm.amp_run_max|.3f}} (LightGBM) et
+{{json:results/robustness/summary.json|n50.mlp.amp_run_max|.3f}} (MLP), et la moyenne sur trois graines jusqu'à {{json:results/robustness/summary.json|n50.lgbm.amp_seedmean_max|.3f}} et
+{{json:results/robustness/summary.json|n50.mlp.amp_seedmean_max|.3f}} : c'est l'ordre de grandeur des écarts entre méthodes. La variation passe surtout par
+DoS Slowhttptest, dont le rappel varie jusqu'à {{json:results/robustness/summary.json|n50.mlp.amp_recall_slowhttptest_max|.2f}} (MLP) et
+{{json:results/robustness/summary.json|n50.lgbm.amp_recall_slowhttptest_max|.2f}} (LightGBM) d'une version à l'autre : cette classe est à la frontière de
+deux régimes de décision. En N200, l'amplitude par exécution reste de {{json:results/robustness/summary.json|n200.lgbm.amp_run_max|.3f}} (LightGBM) et
+{{json:results/robustness/summary.json|n200.mlp.amp_run_max|.3f}} (MLP).
+
+{{table:t9_robustness}}
+
+**Stabilité des conclusions.** Pour chacune des {{json:results/robustness/summary.json|paired_n50.n|int}} comparaisons N50, nous recalculons la différence de
+F1 moyen pour toutes les combinaisons de versions des deux méthodes (tableau 9). Seules {{json:results/robustness/summary.json|paired_n50.sign_stable|int}}
+gardent leur signe : SMOTE − réel seul (MLP r = 1 et 4, LightGBM r = 4), C − réel seul et C − B avec le MLP
+(r = 1 et 4). Sur les {{json:results/robustness/summary.json|paired_n50.significant_holm|int}} écarts significatifs après Holm,
+{{json:results/robustness/summary.json|paired_n50.significant_but_unstable|int}} peuvent changer de signe. C'est le cas de toutes les comparaisons C − SMOTE
+(par exemple de {{csv:results/robustness/paired_stability.csv|model=mlp;ratio=4;a=C;b=smote|diff_min|+.3f}} à {{csv:results/robustness/paired_stability.csv|model=mlp;ratio=4;a=C;b=smote|diff_max|+.3f}} avec
+le MLP à r = 4), de C − réel seul avec LightGBM ({{csv:results/robustness/paired_stability.csv|model=lgbm;ratio=4;a=C;b=none|diff_min|+.3f}} à
+{{csv:results/robustness/paired_stability.csv|model=lgbm;ratio=4;a=C;b=none|diff_max|+.3f}} à r = 4) et de tous les écarts impliquant A sans C.
+Les intervalles bootstrap et la correction de Holm ne couvrent que l'aléa du test et des graines de classifieur, pas
+cette instabilité. En N200, les gains LightGBM à r = 4 (A − réel seul {{p:N200|lgbm|4|A|none|f1_macro_diff|+.3f}},
+C − réel seul {{p:N200|lgbm|4|C|none|f1_macro_diff|+.3f}}) dépassent l'amplitude mesurée ; ce résultat reste indicatif,
+car il repose sur une seule graine.
+
 ## 6. Analyse des échecs
 
 ### 6.1 Les égalités ne sont jamais apprises
@@ -393,6 +431,10 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
 
 ## 7. Limites et menaces à la validité
 
+- **Instabilité numérique en N50** (§5.7) : décaler d'un ulp les lignes ajoutées change le F1 macro d'une exécution
+  jusqu'à {{json:results/robustness/summary.json|n50.mlp.amp_run_max|.3f}}. {{json:results/robustness/summary.json|paired_n50.significant_but_unstable|int}} des {{json:results/robustness/summary.json|paired_n50.significant_holm|int}} écarts N50
+  significatifs après Holm n'ont pas un signe stable ; seules les conclusions de signe stable sont retenues. Le
+  contraste N200 ne porte que sur une graine.
 - **Une seule graine par générateur** : les IC bootstrap ne couvrent que l'aléa du test (et des 3 graines de
   classifieur), pas celui de l'entraînement du GAN ; des écarts de l'ordre de {{p:N50|mlp|4|C|smote|f1_macro_diff|.3f}}
   (C − SMOTE, MLP r = 4) sont donc fragiles malgré leur significativité nominale.
@@ -410,8 +452,9 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
 ## 8. Conclusion
 
 Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est utile que si le conditionnement est
-renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE (meilleur avec un MLP, moins bon
-avec LightGBM), sans mémorisation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
+renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE, sans mémorisation. Le signe de
+l'écart C − SMOTE change sous une perturbation d'un ulp des lignes ajoutées ; seul le gain de C sur le réel seul avec
+le MLP résiste à cette perturbation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
 égalités et n'apporte pas d'utilité ; la tête AC-GAN n'apporte rien. Aucun générateur ne produit des flux
 indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus simple ; un GAN ne se justifie que s'il
 apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les

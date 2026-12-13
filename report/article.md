@@ -19,14 +19,18 @@ sélections (checkpoint, λ) sont faites sur la validation. Sur le test réel, A
 N = 50, alors que C améliore le F1 macro de +0,013 (LightGBM) à
 +0,060 (MLP) par rapport au réel seul et fait jeu égal avec SMOTE
 (−0,009 à +0,009 selon le classifieur et
-le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Aucun générateur
+le ratio). L'ablation montre que le gain de C vient du tirage équilibré, pas de la tête auxiliaire. Une perturbation
+d'un ulp (float32) des seules lignes ajoutées révèle toutefois qu'à N = 50 l'utilité est numériquement instable :
+seuls 7 des 24 écarts appariés gardent leur signe ; le gain de C sur
+le réel seul n'est robuste qu'avec le MLP, et le signe de l'écart C − SMOTE n'est pas établi. Aucun générateur
 ne produit pour autant des flux réalistes au sens strict : un discriminateur les sépare du réel avec une AUC de
 0,999 à 1,000, et les égalités comptables (débits, moyennes) sont
 violées sur ≈ 100 % des lignes ; la pénalité de B ne réduit que les
 violations d'ordre. Aucun GAN ne mémorise ses exemples (0 doublon exact, 0 quasi-doublon). À N = 200, seuls des gains
 obtenus avec LightGBM subsistent (A − réel : +0,013 à
 +0,014 ; C − réel : +0,004 à
-+0,014), sans lien avec la fidélité. Le résultat principal est donc négatif pour
++0,014 ; le plus petit est inférieur à l'amplitude numérique mesurée en N200),
+sans lien avec la fidélité. Le résultat principal est donc négatif pour
 l'hypothèse « un GAN plus plausible est plus utile » et nuancé pour l'hypothèse « un GAN fait mieux que SMOTE ».
 
 **Mots-clés** — détection d'intrusion ; CIC-IDS2017 ; données tabulaires synthétiques ; WGAN-GP conditionnel ;
@@ -312,7 +316,8 @@ Source : `results/utility/main/summary.csv`. Réel seul : sans ajout (colonne r 
 Comparaisons appariées principales (tableau 5 complet en annexe) :
 
 - **N = 50** — C − réel seul : +0,0129 (LightGBM r = 1), +0,0129 (r = 4),
-  +0,0549 (MLP r = 1), +0,0599 (MLP r = 4), tous significatifs après Holm.
+  +0,0549 (MLP r = 1), +0,0599 (MLP r = 4), tous significatifs après Holm
+  (stabilité numérique de ces écarts : §5.7).
   C − SMOTE : −0,0061 et −0,0093 avec LightGBM (SMOTE meilleur),
   +0,0093 et +0,0047 avec le MLP (C meilleur). A et B n'apportent pas de gain
   cohérent : A − réel va de −0,0087 à +0,0182, et C − B vaut
@@ -468,6 +473,68 @@ Contrôle des partitions (`results/memorization/split_overlap.json`) : aucun ide
 test (BENIGN) est identique à une ligne du train sur les variables retenues (les deux diffèrent sur des variables
 écartées), 21 à 6 décimales près.
 
+### 5.7 Robustesse numérique de l'utilité (N50)
+
+En préparant la soutenance, un MLP réentraîné sur « train N50 + C » ne redonnait pas exactement le F1 de la grille :
+un changement de version de pandas avait modifié certaines valeurs au dernier bit. Nous avons donc mesuré la
+sensibilité de l'utilité à une perturbation numériquement négligeable (`scripts/20_robustness.py`) : chaque
+exécution avec augmentation est refaite (même classifieur, même graine) après décalage des **seules lignes
+ajoutées** d'un ulp float32 vers le haut, puis vers le bas ; les lignes réelles ne changent pas. Cela représente
+112 réentraînements : en N50, les 4 méthodes × 2 ratios × 2 classifieurs × 3 graines ; en N200, r = 4
+et une graine, à titre de contraste. L'analyse est faite a posteriori sur le test, sans aucune sélection.
+
+**Amplitude.** En N50, le F1 macro d'une exécution varie jusqu'à 0,042 (LightGBM) et
+0,066 (MLP), et la moyenne sur trois graines jusqu'à 0,021 et
+0,041 : c'est l'ordre de grandeur des écarts entre méthodes. La variation passe surtout par
+DoS Slowhttptest, dont le rappel varie jusqu'à 0,82 (MLP) et
+0,42 (LightGBM) d'une version à l'autre : cette classe est à la frontière de
+deux régimes de décision. En N200, l'amplitude par exécution reste de 0,008 (LightGBM) et
+0,012 (MLP).
+
+**Tableau 9 — N = 50 : différences de F1 macro (moyenne de 3 graines) sous un décalage d'un ulp des lignes ajoutées**
+
+| Modèle   |   r | Comparaison       | Δ F1 grille   |   p Holm | Δ min ; max (± 1 ulp)   | Signe stable   |
+|:---------|----:|:------------------|:--------------|---------:|:------------------------|:---------------|
+| LightGBM |   1 | C − réel seul     | +0,013        |    0,000 | −0,006 ; +0,013         | non            |
+| LightGBM |   1 | C − SMOTE         | −0,006        |    0,000 | −0,025 ; +0,015         | non            |
+| LightGBM |   1 | C − B             | +0,017        |    0,000 | −0,018 ; +0,017         | non            |
+| LightGBM |   1 | B − A             | −0,001        |    1,000 | −0,017 ; +0,014         | non            |
+| LightGBM |   1 | A − réel seul     | −0,003        |    0,572 | −0,003 ; +0,014         | non            |
+| LightGBM |   1 | SMOTE − réel seul | +0,019        |    0,000 | −0,002 ; +0,019         | non            |
+| LightGBM |   4 | C − réel seul     | +0,013        |    0,000 | −0,005 ; +0,013         | non            |
+| LightGBM |   4 | C − SMOTE         | −0,009        |    0,000 | −0,027 ; +0,005         | non            |
+| LightGBM |   4 | C − B             | +0,020        |    0,000 | −0,016 ; +0,020         | non            |
+| LightGBM |   4 | B − A             | +0,001        |    1,000 | −0,014 ; +0,020         | non            |
+| LightGBM |   4 | A − réel seul     | −0,009        |    0,000 | −0,009 ; +0,007         | non            |
+| LightGBM |   4 | SMOTE − réel seul | +0,022        |    0,000 | +0,008 ; +0,022         | oui            |
+| MLP      |   1 | C − réel seul     | +0,055        |    0,000 | +0,029 ; +0,055         | oui            |
+| MLP      |   1 | C − SMOTE         | +0,009        |    0,000 | −0,016 ; +0,030         | non            |
+| MLP      |   1 | C − B             | +0,047        |    0,000 | +0,010 ; +0,054         | oui            |
+| MLP      |   1 | B − A             | +0,011        |    0,000 | −0,022 ; +0,038         | non            |
+| MLP      |   1 | A − réel seul     | −0,004        |    0,000 | −0,018 ; +0,022         | non            |
+| MLP      |   1 | SMOTE − réel seul | +0,046        |    0,000 | +0,025 ; +0,046         | oui            |
+| MLP      |   4 | C − réel seul     | +0,060        |    0,000 | +0,044 ; +0,060         | oui            |
+| MLP      |   4 | C − SMOTE         | +0,005        |    0,000 | −0,015 ; +0,005         | non            |
+| MLP      |   4 | C − B             | +0,050        |    0,000 | +0,017 ; +0,050         | oui            |
+| MLP      |   4 | B − A             | −0,009        |    0,000 | −0,009 ; +0,033         | non            |
+| MLP      |   4 | A − réel seul     | +0,018        |    0,000 | −0,006 ; +0,018         | non            |
+| MLP      |   4 | SMOTE − réel seul | +0,055        |    0,000 | +0,055 ; +0,059         | oui            |
+
+Δ min ; max : sur toutes les combinaisons de versions (telle quelle, +1 ulp, −1 ulp) des deux méthodes. Source : `results/robustness/paired_stability.csv` (scripts/20_robustness.py).
+
+**Stabilité des conclusions.** Pour chacune des 24 comparaisons N50, nous recalculons la différence de
+F1 moyen pour toutes les combinaisons de versions des deux méthodes (tableau 9). Seules 7
+gardent leur signe : SMOTE − réel seul (MLP r = 1 et 4, LightGBM r = 4), C − réel seul et C − B avec le MLP
+(r = 1 et 4). Sur les 21 écarts significatifs après Holm,
+14 peuvent changer de signe. C'est le cas de toutes les comparaisons C − SMOTE
+(par exemple de −0,015 à +0,005 avec
+le MLP à r = 4), de C − réel seul avec LightGBM (−0,005 à
++0,013 à r = 4) et de tous les écarts impliquant A sans C.
+Les intervalles bootstrap et la correction de Holm ne couvrent que l'aléa du test et des graines de classifieur, pas
+cette instabilité. En N200, les gains LightGBM à r = 4 (A − réel seul +0,013,
+C − réel seul +0,014) dépassent l'amplitude mesurée ; ce résultat reste indicatif,
+car il repose sur une seule graine.
+
 ## 6. Analyse des échecs
 
 ### 6.1 Les égalités ne sont jamais apprises
@@ -518,6 +585,10 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
 
 ## 7. Limites et menaces à la validité
 
+- **Instabilité numérique en N50** (§5.7) : décaler d'un ulp les lignes ajoutées change le F1 macro d'une exécution
+  jusqu'à 0,066. 14 des 21 écarts N50
+  significatifs après Holm n'ont pas un signe stable ; seules les conclusions de signe stable sont retenues. Le
+  contraste N200 ne porte que sur une graine.
 - **Une seule graine par générateur** : les IC bootstrap ne couvrent que l'aléa du test (et des 3 graines de
   classifieur), pas celui de l'entraînement du GAN ; des écarts de l'ordre de 0,005
   (C − SMOTE, MLP r = 4) sont donc fragiles malgré leur significativité nominale.
@@ -535,8 +606,9 @@ validation. La validation PortScan est par ailleurs une seule minute dense (537 
 ## 8. Conclusion
 
 Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est utile que si le conditionnement est
-renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE (meilleur avec un MLP, moins bon
-avec LightGBM), sans mémorisation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
+renforcé par un tirage équilibré des classes (C) : il fait alors jeu égal avec SMOTE, sans mémorisation. Le signe de
+l'écart C − SMOTE change sous une perturbation d'un ulp des lignes ajoutées ; seul le gain de C sur le réel seul avec
+le MLP résiste à cette perturbation. La pénalité de plausibilité réduit les violations d'ordre mais n'apprend pas les
 égalités et n'apporte pas d'utilité ; la tête AC-GAN n'apporte rien. Aucun générateur ne produit des flux
 indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus simple ; un GAN ne se justifie que s'il
 apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les
