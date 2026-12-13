@@ -3,7 +3,9 @@
 Fiche 11 (IA générative visuelle) — groupe ZAHID · ZITOUNI · KELLAL.
 
 **Article** : [`report/article.md`](report/article.md) (méthodes, résultats, analyse des échecs, limites,
-déclarations). Journal de bord : `PLAN.md` (plans) et `JOURNAL.md` (bilans, temps GPU).
+déclarations). **Rapport** : [`report/rapport.pdf`](report/rapport.pdf) (français) ; **article IEEE** :
+[`report/article_ieee.pdf`](report/article_ieee.pdf) (anglais). Journal de bord : `PLAN.md` (plans) et `JOURNAL.md`
+(bilans, temps GPU).
 
 ## En bref
 
@@ -52,9 +54,12 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 16. Temps de calcul | `python scripts/16_compute_log.py` (lit les journaux Kaggle `kaggle/out/`, non versionnés ; sans eux, le registre versionné est conservé) | `results/compute.*` |
 | 20. Robustesse numérique (± 1 ulp) | `python scripts/20_robustness.py` (≈ 1 h 30, reprise automatique) | `results/robustness/` |
 | 22. Plus proches voisins | `python scripts/22_nn_grid.py` | `results/memorization/nn_grid.csv`, `nn_pairs.csv`, `results/figures/nn_grid_*.png` |
+| 23. Environnement | `python scripts/23_environment.py` (machine locale) | `results/environment.json` |
+| 24. Schémas d'architecture | `python scripts/24_diagrams.py` | `results/figures/architecture_*.png` (FR) et `results/figures/en/` (EN) |
 | 17. Article | `python scripts/17_build_article.py` | `report/article.md` |
 | 18. Contrôle des nombres | `python scripts/18_check_numbers.py` | (code de sortie 0 attendu) |
 | 19. PDF de l'article | `python scripts/19_article_pdf.py` | `report/article.pdf` |
+| 25. Rapport et article IEEE | `python scripts/25_build_docs.py` (`--only rapport` ou `--only article`, `--no-pdf` sans Word) | `report/rapport.docx`, `rapport.pdf` (FR) ; `report/article_ieee.docx`, `article_ieee.pdf` (EN) |
 | 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (12 générateurs + `manifest.json`) |
 | Tests | `python -m pytest` | — |
 
@@ -64,6 +69,19 @@ Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`,
 `results/compute.md` (≈ 20 à 60 min par run en local sur RTX A2000, ≈ 10 à 17 min sur T4).
 
 Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
+
+### Rapport et article IEEE (étape 25)
+
+Sources : `report/rapport_src.md` (rapport, français) et `report/article_ieee_src.md` (article IEEE à deux colonnes,
+anglais). Les nombres y sont des références aux fichiers de `results/` (`{{...}}`) et les tableaux sont produits par
+`src/report/tables.py` ; l'étape 25 résout les références, refuse de générer le document si un nombre saisi à la main
+n'est pas retrouvé dans les résultats (contrôle de l'étape 18), puis écrit le `.docx` avec la bibliothèque `docx`
+(Node.js) et le PDF avec Microsoft Word (numéros de légendes, table des matières, export). Prérequis :
+
+```bash
+cd tools/docgen && npm ci && cd ../..        # Node.js ≥ 18 ; une seule fois
+python scripts/25_build_docs.py              # Windows avec Word ; --no-pdf : .docx seul, sans Word
+```
 
 ### Notebook commenté
 
