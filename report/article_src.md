@@ -462,9 +462,14 @@ variables dérivées par construction.
 
 ## Contributions des membres
 
-> **[À COMPLÉTER PAR LE GROUPE avant remise]** — indiquer pour chaque membre (ZAHID, ZITOUNI, KELLAL) les parties
-> réalisées (données et partition, générateurs A/B/C, évaluation utilité/fidélité/mémorisation, rédaction,
-> soutenance). Cette section ne doit pas être remplie par l'assistant de code.
+**ZAHID Oussama** a conçu, implémenté et entraîné les générateurs WGAN-GP (A, B, C) sur le GPU local et sur Kaggle,
+choisi λ et les checkpoints sur la validation, mené les ablations de C, généré les données synthétiques, réalisé
+l'étude de robustesse numérique et intégré le dépôt et le notebook complet. **ZITOUNI Ayoub** a audité et nettoyé
+CIC-IDS2017, construit la partition temporelle figée et les régimes réduits N50 / N200, sélectionné et transformé les
+variables (dont l'encodage 8×8), et écrit le catalogue de contraintes et le post-traitement commun. **KELLAL Saad** a
+conçu le protocole d'évaluation (baselines, grille d'utilité, bootstrap apparié et correction de Holm), implémenté
+les métriques de fidélité et de mémorisation (DCR, plus proches voisins), mené le diagnostic Bot et produit les
+figures et tableaux. La rédaction et la préparation de la soutenance ont été menées ensemble.
 
 ## Déclarations
 

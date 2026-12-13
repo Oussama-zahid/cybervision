@@ -1680,11 +1680,14 @@ indiscernables du réel. Pour un praticien, SMOTE reste la référence la plus s
 apporte une propriété que SMOTE n'a pas (plausibilité garantie, confidentialité), ce qui demanderait de générer les
 variables dérivées par construction.</p>
 <h2>Contributions des membres</h2>
-<blockquote>
-<p><strong>[À COMPLÉTER PAR LE GROUPE avant remise]</strong> — indiquer pour chaque membre (ZAHID, ZITOUNI, KELLAL) les parties
-réalisées (données et partition, générateurs A/B/C, évaluation utilité/fidélité/mémorisation, rédaction,
-soutenance). Cette section ne doit pas être remplie par l'assistant de code.</p>
-</blockquote>
+<p><strong>ZAHID Oussama</strong> a conçu, implémenté et entraîné les générateurs WGAN-GP (A, B, C) sur le GPU local et sur Kaggle,
+choisi λ et les checkpoints sur la validation, mené les ablations de C, généré les données synthétiques, réalisé
+l'étude de robustesse numérique et intégré le dépôt et le notebook complet. <strong>ZITOUNI Ayoub</strong> a audité et nettoyé
+CIC-IDS2017, construit la partition temporelle figée et les régimes réduits N50 / N200, sélectionné et transformé les
+variables (dont l'encodage 8×8), et écrit le catalogue de contraintes et le post-traitement commun. <strong>KELLAL Saad</strong> a
+conçu le protocole d'évaluation (baselines, grille d'utilité, bootstrap apparié et correction de Holm), implémenté
+les métriques de fidélité et de mémorisation (DCR, plus proches voisins), mené le diagnostic Bot et produit les
+figures et tableaux. La rédaction et la préparation de la soutenance ont été menées ensemble.</p>
 <h2>Déclarations</h2>
 <ul>
 <li><strong>Usage du test.</strong> Lors du diagnostic d'une divergence de LightGBM (Jour 1), la répartition des prédictions sur le
