@@ -8,10 +8,13 @@
    d'audit, temps de calcul, diagnostics, seuils, manifeste).
 Le script mesure aussi le taux de fausse correspondance du corpus restreint (nombres aléatoires), pour que le
 contrôle soit interprétable. Les tableaux sont générés depuis results/ et ne sont pas contrôlés ici.
-Usage : python scripts/18_check_numbers.py   (code de sortie 1 s'il reste des nombres non retrouvés)
+Usage : python scripts/18_check_numbers.py [--src report/article_src.md] [--lang fr|en]
+        (code de sortie 1 s'il reste des nombres non retrouvés). La fonction check_source() est aussi utilisée par
+        scripts/25_build_docs.py (rapport et article IEEE).
 """
 from __future__ import annotations
 
+import argparse
 import random
 import re
 import sys
@@ -21,12 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.utils import ROOT  # noqa: E402
 
+NUM_TEXT_EN = re.compile(r"(?<![\w.,])[-−+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d])|(?<![\w.,])[-−+]?\d+(?:\.\d+)?(?![\d])")
 NUM_TEXT = re.compile(r"(?<![\w.,])[-−+]?\d{1,3}(?:[  ]\d{3})+(?:,\d+)?(?![\d,])|(?<![\w.,])[-−+]?\d+(?:,\d+)?(?![\d])")
 THOUSANDS = re.compile(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?!\d|\.\d)")
 NUM_CORPUS = re.compile(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?")
 CORPUS = ["configs", "results/cleaning_report.md", "results/data_audit.md", "results/compute.md",
           "results/diagnostics/bot_shift.md", "results/memorization/thresholds.json",
-          "results/memorization/split_overlap.json", "data/splits/manifest.json"]
+          "results/memorization/split_overlap.json", "data/splits/manifest.json", "results/environment.json"]
 
 
 def corpus_values() -> list[float]:
@@ -45,8 +49,11 @@ def corpus_values() -> list[float]:
     return sorted(vals)
 
 
-def to_float(tok: str) -> tuple[float, int]:
-    """Jeton français -> (valeur absolue, nombre de décimales)."""
+def to_float(tok: str, lang: str = "fr") -> tuple[float, int]:
+    """Jeton (français : virgule décimale ; anglais : point décimal, virgule des milliers) -> (|valeur|, décimales)."""
+    if lang == "en":
+        t = re.sub(r"[−+\-,]", "", tok)
+        return abs(float(t)), (len(t.split(".")[1]) if "." in t else 0)
     t = re.sub(r"[−+\-  ]", "", tok)
     return abs(float(t.replace(",", "."))), (len(t.split(",")[1]) if "," in t else 0)
 
@@ -58,26 +65,37 @@ def matches(x: float, dec: int, vals: list[float], pct: bool) -> bool:
                for c in ((v, v * 100, (1 - v) * 100) if pct else (v,)))
 
 
-def main() -> None:
-    src = (ROOT / "report" / "article_src.md").read_text(encoding="utf-8")
-    text = src.split("## Références")[0]
+def check_source(src: str, lang: str = "fr") -> tuple[list[tuple[int, str, str]], int, int]:
+    """Nombres saisis à la main dans une source à références : (non retrouvés, nombres contrôlés, références)."""
+    text = re.split(r"^#+ (?:Références|References)\s*$", src, flags=re.M)[0]
     text = re.sub(r"\{\{[a-z]+:[^}]*\}\}", " ", text)  # références résolues depuis results/
-    text = re.sub(r"`[^`]*`|\([^)]*\.png\)|\[\d+(?:[–-]\d+)?\]", " ", text)  # code, chemins, renvois biblio
+    text = re.sub(r"`[^`]*`|\([^)]*\.(?:png|jpg)\)(?:\{[^}]*\})?|\[\d+(?:[–-]\d+)?(?:, ?\d+)*\]", " ", text)
+    pattern = NUM_TEXT_EN if lang == "en" else NUM_TEXT
     vals = corpus_values()
     missing, checked = [], 0
     for line_no, line in enumerate(text.splitlines(), 1):
-        for m in NUM_TEXT.finditer(line):
-            x, dec = to_float(m.group(0))
+        for m in pattern.finditer(line):
+            x, dec = to_float(m.group(0), lang)
             if dec == 0 and x <= 20:
                 continue
             checked += 1
             pct = line[m.end():m.end() + 3].strip().startswith("%")
             if not matches(x, dec, vals, pct):
                 missing.append((line_no, m.group(0).strip(), line.strip()[:100]))
+    return missing, checked, len(re.findall(r"\{\{[a-z]+:[^}]*\}\}", src))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default="report/article_src.md")
+    ap.add_argument("--lang", choices=["fr", "en"], default="fr")
+    args = ap.parse_args()
+    src = (ROOT / args.src).read_text(encoding="utf-8")
+    missing, checked, refs = check_source(src, args.lang)
+    vals = corpus_values()
     rng = random.Random(0)
     fp_int = sum(matches(rng.randint(21, 300000), 0, vals, False) for _ in range(500)) / 500
     fp_dec = sum(matches(round(rng.random(), 3), 3, vals, False) for _ in range(500)) / 500
-    refs = len(re.findall(r"\{\{[a-z]+:[^}]*\}\}", src))
     for m in missing:
         print(f"NON RETROUVÉ l.{m[0]} : {m[1]!r} — {m[2]}")
     print(f"{refs} références lues dans results/ ; {checked} nombres saisis contrôlés ; {len(missing)} non retrouvé(s)")
