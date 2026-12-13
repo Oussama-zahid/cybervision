@@ -53,12 +53,11 @@ def path(ax, pts: list[tuple[float, float]], dashed: bool = False, head: bool = 
         arrow(ax, *pts[-2], *pts[-1], dashed=dashed)
 
 
-def canvas(w: float, h: float, title: str):
-    """Figure dont les axes couvrent tout le dessin : 1 unité = 1 pouce ; titre au-dessus."""
-    fig = plt.figure(figsize=(w, h + 0.35))
-    ax = fig.add_axes((0, 0, 1, h / (h + 0.35)))
+def canvas(w: float, h: float):
+    """Figure dont les axes couvrent tout le dessin : 1 unité = 1 pouce (titre porté par la légende du document)."""
+    fig = plt.figure(figsize=(w, h))
+    ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, w); ax.set_ylim(0, h); ax.axis("off")
-    fig.text(0.01, 1 - 0.12 / (h + 0.35), title, ha="left", va="top", fontsize=9, color=INK)
     return fig, ax
 
 
@@ -88,7 +87,6 @@ T = {
         "pp": "Post-traitement commun\n(bornes, entiers,\ncatégories, zéros)",
         "syn": "Flux synthétiques\nr × N par classe rare\n(r = 1 ou 4)",
         "eval": "Évaluation\nutilité (test réel), fidélité,\nplausibilité, mémorisation",
-        "t1": "Chaîne complète de CyberVision Gen (entrées → blocs → sorties)",
         "noise": "Bruit z\n~ N(0, I), dim {z}", "label": "Classe y\n(une des {nc})",
         "emb": "Embeddings de classe\nun pour G, un pour D\n(dimension {emb})",
         "G": "Générateur G (MLP)\n{gin} → {gh} → {nf}\nLeakyReLU(0,2)",
@@ -99,7 +97,6 @@ T = {
         "pen": "(B) Pénalité de plausibilité\ninverse différentiable\nvers l'espace brut,\n{nkept} contraintes (résidus ReLU)",
         "aux": "(C) Tête auxiliaire AC-GAN\nMLP séparé {nf} → {dh} → {nc}\nentropie croisée :\napprise sur x réel,\nappliquée à x̃ pour guider G",
         "samp": "(C) Tirage\néquilibré des classes",
-        "t2": "Architecture du WGAN-GP conditionnel (variantes A, B et C)",
     },
     "en": {
         "src": "CIC-IDS2017\n8 CSV files\n(CICFlowMeter flows)",
@@ -112,7 +109,6 @@ T = {
         "pp": "Common post-processing\n(bounds, integers,\ncategories, zeros)",
         "syn": "Synthetic flows\nr × N per rare class\n(r = 1 or 4)",
         "eval": "Evaluation\nutility (real test), fidelity,\nplausibility, memorization",
-        "t1": "CyberVision Gen pipeline (inputs → blocks → outputs)",
         "noise": "Noise z\n~ N(0, I), dim {z}", "label": "Class y\n(one of {nc})",
         "emb": "Class embeddings\none for G, one for D\n(dimension {emb})",
         "G": "Generator G (MLP)\n{gin} → {gh} → {nf}\nLeakyReLU(0.2)",
@@ -123,7 +119,6 @@ T = {
         "pen": "(B) Plausibility penalty\ndifferentiable inverse\nto the raw feature space,\n{nkept} constraints (ReLU residuals)",
         "aux": "(C) AC-GAN auxiliary head\nseparate MLP {nf} → {dh} → {nc}\ncross-entropy:\ntrained on real x,\napplied to x̃ to guide G",
         "samp": "(C) Balanced\nclass sampling",
-        "t2": "Architecture of the conditional WGAN-GP (variants A, B and C)",
     },
 }
 
@@ -141,7 +136,7 @@ def pipeline(lang: str, f: dict, out: Path) -> None:
     """Chaîne complète en trois rangées (préparation, génération, sorties) ; SMOTE en parallèle des GAN."""
     L = labels(lang, f)
     W, H = 7.0, 4.75
-    fig, ax = canvas(W, H, L["t1"])
+    fig, ax = canvas(W, H)
     xs, w = (1.13, 3.5, 5.87), 2.15
     y1, y2, ys, y3 = 4.2, 2.62, 1.68, 0.45
     for x, k, kind in zip(xs, ["src", "clean", "reduce"], ["data", "proc", "proc"]):
@@ -169,7 +164,7 @@ def gan(lang: str, f: dict, out: Path) -> None:
     """Architecture du WGAN-GP conditionnel ; ajouts de B (pénalité) et C (tirage, tête AC-GAN) en pointillés."""
     L = labels(lang, f)
     W, H = 7.2, 4.15
-    fig, ax = canvas(W, H, L["t2"])
+    fig, ax = canvas(W, H)
     c1, c2, c3, c4, bus = 0.75, 2.4, 4.3, 6.33, 5.36
     w1, w2, w3, w4 = 1.4, 1.5, 1.95, 1.7
     top, mid, bot = 3.62, 2.25, 0.62
