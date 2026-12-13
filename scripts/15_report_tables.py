@@ -184,9 +184,23 @@ def t_memo() -> None:
     write("t8_memorization", "Tableau 8 — Mémorisation (DCR intra-classe vers le train réduit)", pd.DataFrame(rows), note)
 
 
+def t_robustness() -> None:
+    """Stabilité des comparaisons N50 sous un décalage de ±1 ulp des lignes ajoutées."""
+    st = pd.read_csv(RES / "robustness" / "paired_stability.csv")
+    sgn = lambda x: f"{x:+.3f}".replace(".", ",").replace("-", "−")  # noqa: E731
+    rows = [{"Modèle": MOD[r.model], "r": int(r.ratio), "Comparaison": f"{AUG[r.a]} − {AUG[r.b]}",
+             "Δ F1 grille": sgn(r.f1_macro_diff), "p Holm": fr(r.f1_macro_p_holm),
+             "Δ min ; max (± 1 ulp)": f"{sgn(r.diff_min)} ; {sgn(r.diff_max)}",
+             "Signe stable": "oui" if r.sign_stable else "non"} for r in st.itertuples()]
+    write("t9_robustness", "Tableau 9 — N = 50 : différences de F1 macro (moyenne de 3 graines) sous un décalage d'un ulp "
+          "des lignes ajoutées", pd.DataFrame(rows),
+          "Δ min ; max : sur toutes les combinaisons de versions (telle quelle, +1 ulp, −1 ulp) des deux méthodes. "
+          "Source : `results/robustness/paired_stability.csv` (scripts/20_robustness.py).")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (t_data, t_baselines, t_gan, t_utility, t_paired, t_recall, t_fidelity, t_memo):
+    for f in (t_data, t_baselines, t_gan, t_utility, t_paired, t_recall, t_fidelity, t_memo, t_robustness):
         f()
     print(f"tableaux -> {OUT}")
 
