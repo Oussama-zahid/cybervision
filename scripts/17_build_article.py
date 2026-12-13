@@ -11,6 +11,7 @@ dans les fichiers de résultats.
 - {{r:REG|MODELE|AUG|CLASSE[|FMT]}}      -> rappel test par classe (ratio 4 ; réel seul : sans ajout) (.2f)
 - {{csv:CHEMIN|FILTRES|COL|FMT}}         -> valeur d'un CSV (FILTRES : col=val;col2=val2)
 - {{count:CHEMIN|FILTRES}}               -> nombre de lignes d'un CSV (col=val ; col^=préfixe)
+- {{agg:CHEMIN|FILTRES|COL|min|FMT}}      -> agrégat (min, max, mean) d'une colonne sur les lignes filtrées
 - {{json:CHEMIN|cle.sous_cle|FMT}}       -> valeur d'un JSON
 REG : N50 ou N200. FMT : format Python (.3f, +.4f, int, pct1 = pourcentage à 1 décimale) ; virgule décimale.
 Usage : python scripts/17_build_article.py
@@ -66,6 +67,19 @@ def parse_filters(s: str) -> dict[str, str]:
     return dict(kv.split("=", 1) for kv in s.split(";") if kv)
 
 
+def mask(df: pd.DataFrame, filters: str) -> pd.Series:
+    """Masque booléen pour 'col=val;col2^=préfixe' (comparaison textuelle)."""
+    m = pd.Series(True, index=df.index)
+    for cond in (c for c in filters.split(";") if c):
+        if "^=" in cond:
+            k, v = cond.split("^=", 1)
+            m &= df[k].astype(str).str.startswith(v)
+        else:
+            k, v = cond.split("=", 1)
+            m &= df[k].astype(str) == v
+    return m
+
+
 def resolve(kind: str, arg: str) -> str:
     """Résout une référence en texte."""
     a = arg.split("|")
@@ -99,16 +113,13 @@ def resolve(kind: str, arg: str) -> str:
         r = one(csv(a[0]), parse_filters(a[1]), "csv")
         return fmt(float(r[a[2]]), a[3])
     if kind == "count":
+        return fmt(int(mask(csv(a[0]), a[1]).sum()), "int")
+    if kind == "agg":
         df = csv(a[0])
-        m = pd.Series(True, index=df.index)
-        for cond in (c for c in a[1].split(";") if c):
-            if "^=" in cond:
-                k, v = cond.split("^=", 1)
-                m &= df[k].astype(str).str.startswith(v)
-            else:
-                k, v = cond.split("=", 1)
-                m &= df[k].astype(str) == v
-        return fmt(int(m.sum()), "int")
+        sel = df.loc[mask(df, a[1]), a[2]]
+        if sel.empty or a[3] not in ("min", "max", "mean"):
+            raise KeyError(f"agg : aucune ligne ou agrégat inconnu pour {a[1]} / {a[3]}")
+        return fmt(float(getattr(sel, a[3])()), a[4] if len(a) > 4 else ".3f")
     if kind == "json":
         obj = json.loads((ROOT / a[0]).read_text(encoding="utf-8"))
         for k in a[1].split("."):
