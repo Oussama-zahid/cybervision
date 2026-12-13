@@ -61,6 +61,7 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 19. PDF de l'article | `python scripts/19_article_pdf.py` | `report/article.pdf` |
 | 25. Rapport et article IEEE | `python scripts/25_build_docs.py` (`--only rapport` ou `--only article`, `--no-pdf` sans Word) | `report/rapport.docx`, `rapport.pdf` (FR) ; `report/article_ieee.docx`, `article_ieee.pdf` (EN) |
 | 26. Rapport LaTeX (Overleaf) | `python scripts/26_build_latex.py` | `report/latex/` (`main.tex`, `figures/`), `report/rapport_latex.zip` |
+| 27. Présentation de soutenance | `python scripts/27_build_slides.py` (`--no-pdf` sans PowerPoint) | `report/soutenance.pptx`, `report/soutenance.pdf` |
 | 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (12 générateurs + `manifest.json`) |
 | Tests | `python -m pytest` | — |
 
@@ -114,6 +115,11 @@ régime N50, mini-entraînement WGAN-GP de la variante C (300 itérations, GPU),
 (mini-générateur vs générateur livré : KS, W1, violations), utilité sur le test réel (réel seul / + SMOTE / + C,
 LightGBM, graine 0, r = 4) comparée ligne à ligne à `results/utility/main/runs.csv`, puis reconstruction de
 l'article et contrôle des nombres. Sorties dans `runs/demo/` uniquement. Prérequis : étapes 01 à 10 déjà faites.
+
+Diapositives (étape 27) : `report/soutenance.pptx` (22 diapositives, notes de l'orateur avec la répartition de la
+parole) et `report/soutenance.pdf`. Comme pour le rapport, les nombres viennent de `results/` et sont contrôlés ;
+les graphiques sont des graphiques PowerPoint natifs. Prérequis : `cd tools/slides && npm ci` (une seule fois),
+PowerPoint pour l'export PDF.
 
 ### Vérification sur copie propre
 
