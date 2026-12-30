@@ -54,7 +54,7 @@ MATH = {"λ": r"\lambda", "τ": r"\tau", "ε": r"\varepsilon", "α": r"\alpha", 
         "σ": r"\sigma", "Δ": r"\Delta", "≤": r"\leq", "≥": r"\geq", "≠": r"\neq", "≈": r"\approx", "×": r"\times",
         "→": r"\rightarrow", "←": r"\leftarrow", "⊂": r"\subset", "∈": r"\in", "−": "-", "±": r"\pm", "‖": r"\|",
         "∇": r"\nabla", "𝔼": r"\mathbb{E}", "↑": r"\uparrow", "↓": r"\downarrow", "∞": r"\infty", "·": r"\cdot",
-        "∑": r"\sum", "√": r"\surd", "⌊": r"\lfloor", "⌋": r"\rfloor"}
+        "∑": r"\sum", "√": r"\surd", "⌊": r"\lfloor", "⌋": r"\rfloor", "µ": r"\mu"}
 TEXT = {"\xa0": "~", "\u202f": r"\,", "\u2009": r"\,", "…": r"\ldots{}", "’": "'", "‘": "`", "“": "``", "”": "''",
         "\u2011": "-", "°": r"\textdegree{}"}
 SUP = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+"))
