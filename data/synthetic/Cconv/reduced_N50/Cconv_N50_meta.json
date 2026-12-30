@@ -1,0 +1,286 @@
+{
+  "run": "Cconv_N50",
+  "variant": "Cconv",
+  "regime": "reduced_N50",
+  "generator_weights": "runs\\gan\\Cconv_N50\\G_selected.pt",
+  "generator_sha256": "09016af808664d2cb65b1a2b1a96e4dfd3b1f8885949e19bd0781e5708b58cb2",
+  "selected_iter": 13000,
+  "config": {
+    "seed": 0,
+    "model": {
+      "z_dim": 64,
+      "emb_dim": 16,
+      "g_hidden": [
+        256,
+        256,
+        256
+      ],
+      "d_hidden": [
+        256,
+        256,
+        256
+      ],
+      "arch": "conv",
+      "g_channels": [
+        128,
+        64,
+        32
+      ],
+      "d_channels": [
+        32,
+        64,
+        128
+      ]
+    },
+    "train": {
+      "iters": 20000,
+      "batch": 512,
+      "n_critic": 5,
+      "gp_lambda": 10.0,
+      "lr_g": 0.0002,
+      "lr_d": 0.0002,
+      "betas": [
+        0.5,
+        0.9
+      ],
+      "sampler": "balanced",
+      "grad_clip": 10.0,
+      "amp": false,
+      "log_every": 100,
+      "snapshot_every": 1000,
+      "ckpt_every": 1000
+    },
+    "plaus": {
+      "lambda": 10.0
+    },
+    "aux": {
+      "weight": 1.0
+    },
+    "select": {
+      "ratio": 4,
+      "seed": 1234
+    },
+    "name": "Cconv_N50",
+    "variant": "Cconv",
+    "regime": "reduced_N50"
+  },
+  "rare_classes": [
+    "DoS GoldenEye",
+    "FTP-Patator",
+    "DoS slowloris",
+    "DoS Slowhttptest",
+    "SSH-Patator",
+    "PortScan",
+    "Bot",
+    "Web Attack"
+  ],
+  "quantity_rule": "ratio × n_train(classe) par classe rare",
+  "postprocess": "src/eval/postprocess.py",
+  "space": "brut (unités CICFlowMeter), post-traité",
+  "files": {
+    "Cconv_N50_r1_s0.parquet": {
+      "n": 400,
+      "ratio": 1,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "1ec185bf40283e63bd9e03531d1ad3982dbcaed17470cb9765f6516c00a22b83",
+      "content_sha256": "e08230d23826dce7728d5598f58dc31c26c52d5f3fd84aafa5b259de3c655c33",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.885,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.29940340909090907
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.72,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.062073863636363635
+        }
+      }
+    },
+    "Cconv_N50_r1_s1.parquet": {
+      "n": 400,
+      "ratio": 1,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "26b11e40362ec4f2c014bf07f2d7fc873c0012b4cb605bcb074b31735bd96789",
+      "content_sha256": "659664aba4352d39ff2c34eab83c48e63492356670cb9710b82fe3f3eddaaefc",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0025,
+          "rows_any[order]": 0.9125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.3051988636363636
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.75,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.061875
+        }
+      }
+    },
+    "Cconv_N50_r1_s2.parquet": {
+      "n": 400,
+      "ratio": 1,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "9a57651599c23ea6e1f362dd76c1854bbde8f3af18dfe3e2ec3f2fc7747d6ddb",
+      "content_sha256": "7438d22c818de7acd8765ac0a81a4009fc9110aa54d0c9308f5f7b768209e46b",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.0025,
+          "rows_any[order]": 0.9025,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.3077556818181818
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.7475,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06269886363636364
+        }
+      }
+    },
+    "Cconv_N50_r4_s0.parquet": {
+      "n": 1600,
+      "ratio": 4,
+      "seed": 0,
+      "generation_seed": 1000,
+      "sha256": "6bd8f45b6808d37b51c0b52a2f42e7eb072e340f093752dd4821fb7946398576",
+      "content_sha256": "adc192488ee4edf3dd341af2bdc3f1ac75f0f9547a124f855f33d04250829bc8",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.00375,
+          "rows_any[order]": 0.909375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.3031178977272727
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.716875,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.061953125
+        }
+      }
+    },
+    "Cconv_N50_r4_s1.parquet": {
+      "n": 1600,
+      "ratio": 4,
+      "seed": 1,
+      "generation_seed": 1001,
+      "sha256": "b8c0597928bb3166c3d3a239c1f26cbe89b9109a4baf6a1fd26904b84b050eeb",
+      "content_sha256": "a1efe5300d1d2e09566623cc3074f8179e8b2b9e61c4f9da4da1758781c8a0a6",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.003125,
+          "rows_any[order]": 0.89625,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.3048650568181818
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.72375,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.062109375
+        }
+      }
+    },
+    "Cconv_N50_r4_s2.parquet": {
+      "n": 1600,
+      "ratio": 4,
+      "seed": 2,
+      "generation_seed": 1002,
+      "sha256": "0ee647e3f5d2ad4500102896f9bf3fff57a9cd204c69926641b09e30f8b972e0",
+      "content_sha256": "90fd29ae0b0e3c6fc023bbb8e19d373cb285d4af392c7272c6b5374f1e3f081e",
+      "violations": {
+        "before": {
+          "rows_any[nonneg]": 1.0,
+          "rows_any[integer]": 1.0,
+          "rows_any[binary]": 1.0,
+          "rows_any[in_set]": 1.0,
+          "rows_any[bound]": 0.001875,
+          "rows_any[order]": 0.90125,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.30546875
+        },
+        "after": {
+          "rows_any[nonneg]": 0.0,
+          "rows_any[integer]": 0.0,
+          "rows_any[binary]": 0.0,
+          "rows_any[in_set]": 0.0,
+          "rows_any[bound]": 0.0,
+          "rows_any[order]": 0.7225,
+          "rows_any[equality]": 1.0,
+          "rows_any[all]": 1.0,
+          "rows_any[all_but_integer]": 1.0,
+          "cell_rate[all_but_integer]": 0.06175426136363636
+        }
+      }
+    }
+  }
+}
