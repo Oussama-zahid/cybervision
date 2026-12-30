@@ -1,0 +1,58 @@
+{
+  "ambiguous_rows": 82453,
+  "ambiguous_groups": 268,
+  "ambiguous_rows_by_label": {
+    "PortScan": 76265,
+    "DoS Hulk": 4882,
+    "BENIGN": 1178,
+    "Bot": 120,
+    "DDoS": 6,
+    "DoS slowloris": 2
+  },
+  "group_label_sets": {
+    "BENIGN + DoS Hulk": 133,
+    "BENIGN + PortScan": 106,
+    "BENIGN + Bot": 24,
+    "BENIGN + DDoS": 3,
+    "BENIGN + DoS slowloris": 2
+  },
+  "portscan": {
+    "rows_total_valid": 158804,
+    "rows_ambiguous": 76265,
+    "share_ambiguous": 0.4802460895191557,
+    "groups_with_portscan": 106,
+    "groups_first_label": {
+      "BENIGN": 106
+    },
+    "benign_rows_in_these_groups": 968,
+    "median_ambiguous": {
+      "Flow Duration": 46.0,
+      "Total Fwd Packets": 1.0,
+      "Total Backward Packets": 1.0
+    },
+    "median_all_valid": {
+      "Flow Duration": 47.0,
+      "Total Fwd Packets": 1.0,
+      "Total Backward Packets": 1.0
+    },
+    "share_flag_positive_ambiguous": {
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "ACK Flag Count": 0.0,
+      "FIN Flag Count": 0.0,
+      "PSH Flag Count": 1.0
+    },
+    "share_flag_positive_all_valid": {
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "ACK Flag Count": 0.00038412130676809147,
+      "FIN Flag Count": 0.0,
+      "PSH Flag Count": 0.9995717991990126
+    },
+    "after_policy_1": 1850,
+    "after_policy_2": 1850,
+    "share_removed_policy_1": 0.9883504193849021,
+    "same_label_duplicates_removed": 80689
+  },
+  "rare_classes_max_abs_difference": 4
+}
