@@ -1,10 +1,11 @@
-"""Étape 24 — Schémas d'architecture (rapport et article) : chaîne complète et architecture du WGAN-GP conditionnel.
+"""Étape 24 — Schémas d'architecture (rapport et article) : chaîne complète, architecture du WGAN-GP conditionnel
+et variante convolutive Cconv sur la matrice 8×8.
 
-Les dimensions affichées (bruit, embedding, couches cachées, variables, classes, contraintes, budget) sont lues dans
-configs/ et data/processed/ : aucune n'est saisie à la main.
+Les dimensions affichées (bruit, embedding, couches cachées, canaux, variables, classes, contraintes, budget) sont
+lues dans configs/ et data/processed/ : aucune n'est saisie à la main.
 Usage : python scripts/24_diagrams.py
-Sorties : results/figures/architecture_pipeline.png, architecture_gan.png (français)
-          results/figures/en/architecture_pipeline.png, architecture_gan.png (anglais)
+Sorties : results/figures/architecture_pipeline.png, architecture_gan.png, architecture_conv.png (français)
+          results/figures/en/architecture_pipeline.png, architecture_gan.png, architecture_conv.png (anglais)
 """
 from __future__ import annotations
 
@@ -68,11 +69,13 @@ def facts() -> dict:
     kept = json.loads((ROOT / "data" / "processed" / "constraints_kept.json").read_text(encoding="utf-8"))
     audit = (ROOT / "results" / "data_audit.md").read_text(encoding="utf-8")
     ncsv = int(re.search(r"- (\d+) fichiers CSV", audit).group(1))
+    conv = load_config("configs/gan/Cconv_N50.yaml")["model"]
     return {"z": base["model"]["z_dim"], "emb": base["model"]["emb_dim"], "gh": base["model"]["g_hidden"],
             "dh": base["model"]["d_hidden"], "nf": meta["n_features"], "nc": len(meta["classes"]),
             "nrare": len(dcfg["reduced"]["rare_classes"]), "iters": base["train"]["iters"],
             "batch": base["train"]["batch"], "ncrit": base["train"]["n_critic"], "gp": base["train"]["gp_lambda"],
-            "nkept": len(kept["kept"]), "ncsv": ncsv, "side": meta["matrix"]["side"]}
+            "nkept": len(kept["kept"]), "ncsv": ncsv, "side": meta["matrix"]["side"],
+            "gch": conv["g_channels"], "dch": conv["d_channels"]}
 
 
 T = {
@@ -97,6 +100,21 @@ T = {
         "pen": "(B) Pénalité de plausibilité\ninverse différentiable\nvers l'espace brut,\n{nkept} contraintes (résidus ReLU)",
         "aux": "(C) Tête auxiliaire AC-GAN\nMLP séparé {nf} → {dh} → {nc}\nentropie croisée :\napprise sur x réel,\nappliquée à x̃ pour guider G",
         "samp": "(C) Tirage\néquilibré des classes",
+        "cg_title": "Générateur G", "cd_title": "Critique D",
+        "cg_in": "Entrée\nz ({z}) + embedding\nde classe ({emb})",
+        "cg_fc": "Dense\n→ {g0} × {s4} × {s4}",
+        "cg_t1": "ConvT 4×4\npas 2\n→ {g1} × {s2} × {s2}",
+        "cg_t2": "ConvT 4×4\npas 2\n→ {g2} × {side} × {side}",
+        "cg_out": "Conv 3×3\n→ 1 × {side} × {side}",
+        "cg_x": "Flux x̃\n{nf} premières cases ;\nremplissage ignoré",
+        "cd_in": "Entrée 2 canaux\nflux x ou x̃\n+ carte de classe",
+        "cd_c0": "Conv 3×3\n→ {d0} × {side} × {side}",
+        "cd_c1": "Conv 4×4\npas 2\n→ {d1} × {s2} × {s2}",
+        "cd_c2": "Conv 4×4\npas 2\n→ {d2} × {s4} × {s4}",
+        "cd_lin": "Linéaire\n→ score D(x, y)",
+        "cd_aux": "(C) Tête AC-GAN\ncorps convolutif\nidentique, flux seul\n→ {nc} classes",
+        "c_note": "LeakyReLU(0,2) après chaque couche cachée, aucune normalisation par lot ; "
+                  "pertes, pénalité, tirage et budget identiques à C",
     },
     "en": {
         "src": "CIC-IDS2017\n8 CSV files\n(CICFlowMeter flows)",
@@ -119,6 +137,21 @@ T = {
         "pen": "(B) Plausibility penalty\ndifferentiable inverse\nto the raw feature space,\n{nkept} constraints (ReLU residuals)",
         "aux": "(C) AC-GAN auxiliary head\nseparate MLP {nf} → {dh} → {nc}\ncross-entropy:\ntrained on real x,\napplied to x̃ to guide G",
         "samp": "(C) Balanced\nclass sampling",
+        "cg_title": "Generator G", "cd_title": "Critic D",
+        "cg_in": "Input\nz ({z}) + class\nembedding ({emb})",
+        "cg_fc": "Dense\n→ {g0} × {s4} × {s4}",
+        "cg_t1": "ConvT 4×4\nstride 2\n→ {g1} × {s2} × {s2}",
+        "cg_t2": "ConvT 4×4\nstride 2\n→ {g2} × {side} × {side}",
+        "cg_out": "Conv 3×3\n→ 1 × {side} × {side}",
+        "cg_x": "Flow x̃\nfirst {nf} cells;\npadding ignored",
+        "cd_in": "2-channel input\nflow x or x̃\n+ class map",
+        "cd_c0": "Conv 3×3\n→ {d0} × {side} × {side}",
+        "cd_c1": "Conv 4×4\nstride 2\n→ {d1} × {s2} × {s2}",
+        "cd_c2": "Conv 4×4\nstride 2\n→ {d2} × {s4} × {s4}",
+        "cd_lin": "Linear\n→ score D(x, y)",
+        "cd_aux": "(C) AC-GAN head\nsame conv body,\nflow only\n→ {nc} classes",
+        "c_note": "LeakyReLU(0.2) after each hidden layer, no batch normalization; "
+                  "losses, penalty, sampling and budget identical to C",
     },
 }
 
@@ -129,6 +162,8 @@ def labels(lang: str, f: dict) -> dict[str, str]:
     g["gin"], g["din"] = f["z"] + f["emb"], f["nf"] + f["emb"]
     g["gh"] = f"{f['gh'][0]} ×{len(f['gh'])}"
     g["dh"] = f"{f['dh'][0]} ×{len(f['dh'])}"
+    (g["g0"], g["g1"], g["g2"]), (g["d0"], g["d1"], g["d2"]) = f["gch"], f["dch"]
+    g["s2"], g["s4"] = f["side"] // 2, f["side"] // 4
     return {k: v.format(**g) for k, v in T[lang].items()}
 
 
@@ -193,6 +228,36 @@ def gan(lang: str, f: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def conv(lang: str, f: dict, out: Path) -> None:
+    """Variante Cconv : générateur et critique convolutifs sur la matrice side×side (une rangée chacun)."""
+    L = labels(lang, f)
+    W, H = 7.2, 3.15
+    fig, ax = canvas(W, H)
+    w, h, step = 1.06, 0.8, 1.19
+    xs = [0.6 + i * step for i in range(6)]
+    yg, yd = 2.42, 0.98
+    for y, key in ((yg, "cg_title"), (yd, "cd_title")):
+        ax.text(xs[0] - w / 2, y + h / 2 + 0.06, L[key], ha="left", va="bottom", fontsize=8, weight="bold",
+                color=INK)
+    gkeys = ["cg_in", "cg_fc", "cg_t1", "cg_t2", "cg_out", "cg_x"]
+    dkeys = ["cd_in", "cd_c0", "cd_c1", "cd_c2", "cd_lin"]
+    for x, k in zip(xs, gkeys):
+        box(ax, x, yg, w, h, L[k], "data" if k in ("cg_in", "cg_x") else "gen", size=7)
+    for x, k in zip(xs, dkeys):
+        box(ax, x, yd, w, h, L[k], "data" if k == "cd_in" else "proc", size=7)
+    box(ax, xs[5], yd, w, h, L["cd_aux"], "sel", size=7, dashed=True)
+    for a, b in zip(xs[:5], xs[1:]):
+        arrow(ax, a + w / 2, yg, b - w / 2, yg)
+    for a, b in zip(xs[:4], xs[1:5]):
+        arrow(ax, a + w / 2, yd, b - w / 2, yd)
+    ymid = (yg - h / 2 + yd + h / 2) / 2 + 0.12
+    path(ax, [(xs[5], yg - h / 2), (xs[5], ymid), (xs[0] + 0.38, ymid), (xs[0] + 0.38, yd + h / 2)])
+    path(ax, [(xs[0], yd - h / 2), (xs[0], 0.38), (xs[5], 0.38), (xs[5], yd - h / 2)], dashed=True)
+    ax.text(W / 2, 0.1, L["c_note"], ha="center", va="bottom", fontsize=6.5, color=INK2)
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
+
+
 def main() -> None:
     setup()
     plt.rcParams["axes.grid"] = False
@@ -201,6 +266,7 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
         pipeline(lang, f, d / "architecture_pipeline.png")
         gan(lang, f, d / "architecture_gan.png")
+        conv(lang, f, d / "architecture_conv.png")
     print({k: v for k, v in f.items()})
 
 
