@@ -2,6 +2,8 @@
 
 Référence réelle = le train réduit (données vues par le générateur), classes rares uniquement.
 Usage : python scripts/08_sanity_figures.py --run A_N50   -> results/figures/sanity/<run>_*.png
+        python scripts/08_sanity_figures.py --compare C_N50 Cconv_N50
+            -> results/figures/matrices8x8_C_N50_vs_Cconv_N50.png (matrices moyennes par classe rare, même régime)
 """
 from __future__ import annotations
 
@@ -104,11 +106,56 @@ def fig_matrices(train, Zs, ys, classes, rare, n_feat: int, out: Path, run: str)
     plt.close(fig)
 
 
+SHORT = {"DoS GoldenEye": "GoldenEye", "FTP-Patator": "FTP-Pat.", "DoS slowloris": "slowloris",
+         "DoS Slowhttptest": "Slowhttp.", "SSH-Patator": "SSH-Pat.", "PortScan": "PortScan", "Bot": "Bot",
+         "Web Attack": "Web Att."}
+
+
+def fig_compare(runs: list[str], out: Path) -> None:
+    """Matrices 8×8 moyennes par classe rare : réel (train réduit) puis chaque générateur (même régime) ;
+    sous chaque matrice synthétique, écart absolu moyen à la matrice réelle sur les cases de variables."""
+    data = [load_synthetic(r) for r in runs]
+    regimes = {load_run_config(ROOT / "configs" / "gan" / f"{r}.yaml")["regime"] for r in runs}
+    assert len(regimes) == 1, f"régimes différents : {regimes}"
+    train, _, _, classes, rare, feats = data[0]
+    mask = padding_mask(len(feats))
+    labels = ["réel\n(train réduit)"]
+    for r in runs:
+        cfg = load_run_config(ROOT / "configs" / "gan" / f"{r}.yaml")
+        arch = "convolutif" if cfg["model"].get("arch", "mlp") == "conv" else "MLP"
+        labels.append(f"{cfg['variant']}\n({arch})")
+    fig, axes = plt.subplots(len(labels), len(rare), figsize=(7.2, 0.9 * len(labels) + 0.35))
+    for j, c in enumerate(rare):
+        ref = train.Z[train.y == c].mean(0)
+        for i in range(len(labels)):
+            v = ref if i == 0 else data[i - 1][1][data[i - 1][2] == c].mean(0)
+            ax = axes[i, j]
+            im = ax.imshow(np.ma.masked_where(mask == 0, to_matrix(v[None, :])[0]), cmap=DIVERGING, vmin=-3, vmax=3)
+            ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+            ax.set_facecolor("#d9d9d9")
+            if i > 0:
+                ax.set_xlabel(f"|Δ| = {np.abs(v - ref).mean():.2f}".replace(".", ","), fontsize=6.5, color=INK2,
+                              labelpad=2)
+            if i == 0:
+                ax.set_title(SHORT.get(classes[c], classes[c]), fontsize=7)
+            if j == 0:
+                ax.set_ylabel(labels[i], rotation=0, ha="right", va="center", color=INK2, fontsize=7.5)
+    fig.colorbar(im, ax=axes, shrink=0.8, label="valeur normalisée (z)")
+    fig.savefig(out / f"matrices8x8_{'_vs_'.join(runs)}.png")
+    plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", required=True)
+    grp = ap.add_mutually_exclusive_group(required=True)
+    grp.add_argument("--run")
+    grp.add_argument("--compare", nargs="+", metavar="RUN")
     args = ap.parse_args()
     setup()
+    if args.compare:
+        fig_compare(args.compare, ROOT / "results" / "figures")
+        print(f"-> results/figures/matrices8x8_{'_vs_'.join(args.compare)}.png")
+        return
     out = ROOT / "results" / "figures" / "sanity"
     out.mkdir(parents=True, exist_ok=True)
     train, Zs, ys, classes, rare, feats = load_synthetic(args.run)
