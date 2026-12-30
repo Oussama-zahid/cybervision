@@ -102,7 +102,7 @@ def main() -> None:
             after = postprocess(before, tf, spec, snap)
             samples[("smote", "smote", s)] = (Zs, ys, {"before": violation_summary(cat, before),
                                                        "after": violation_summary(cat, after)})
-        for v in ("A", "B", "C"):
+        for v in [a for a in cfg["augmenters"] if a not in ("none", "smote")]:  # générateurs de la config
             try:
                 run = generator_run(cfg["generators"], regime, v)
                 meta = synthetic_meta(run)

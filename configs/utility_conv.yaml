@@ -1,0 +1,12 @@
+# Ablation « MLP contre convolutif » (Cconv_N50 contre C_N50) : protocole IDENTIQUE à configs/utility.yaml
+# (mêmes graines, ratios, classifieurs et bootstrap), régime N50 seulement.
+# Sorties séparées (results/utility/conv, results/fidelity_conv, results/memorization_conv) : les 48 tests
+# pré-spécifiés de la grille principale et leur correction de Holm ne changent pas.
+base: utility.yaml
+regimes: [reduced_N50]
+augmenters: [none, smote, C, Cconv]
+generators:
+  reduced_N50: {Cconv: Cconv_N50}
+reuse: results/utility/main/runs.csv   # réel seul, SMOTE et C : exécutions déjà faites, déterministes
+# Famille de tests propre à l'ablation (Holm sur ses seuls tests de F1 macro)
+comparisons: [[Cconv, C], [Cconv, none], [Cconv, smote]]

@@ -94,7 +94,7 @@ def main() -> None:
             Zs, ys = smote_rows(train, rare, args.ratio, cfg["smote"]["k_neighbors"], s)
             raw = postprocess(to_raw(Zs, tf), tf, spec, snap)
             cand[("smote", "smote", s)] = (Zs, ys, raw)
-        for v in ("A", "B", "C"):
+        for v in [a for a in cfg["augmenters"] if a not in ("none", "smote")]:  # générateurs de la config
             try:
                 run = generator_run(cfg["generators"], regime, v)
                 dfs = {s: load_synthetic(run, args.ratio, s) for s in args.seeds}

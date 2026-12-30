@@ -45,7 +45,8 @@ def main() -> None:
     runs_csv = out / "runs.csv"
     if cfg.get("reuse") and not runs_csv.exists():  # exécutions identiques déjà faites (même protocole)
         prev = pd.read_csv(ROOT / cfg["reuse"])
-        prev = prev[prev["model"].isin(cfg["models"]) & prev["regime"].isin(cfg["regimes"])]
+        prev = prev[prev["model"].isin(cfg["models"]) & prev["regime"].isin(cfg["regimes"])
+                    & prev["augmenter"].isin(cfg["augmenters"])]
         prev.to_csv(runs_csv, index=False)
         print(f"{len(prev)} exécutions réutilisées depuis {cfg['reuse']}")
     done = set(pd.read_csv(runs_csv)["tag"]) if runs_csv.exists() else set()
