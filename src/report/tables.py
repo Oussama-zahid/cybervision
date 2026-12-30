@@ -118,20 +118,72 @@ def t_data(f: F, compact: str = "") -> Table:
     head = {"avant": f.t("Brut", "Raw"), "après nettoyage": f.t("Après nettoyage", "Cleaned"),
             "après sous-échant.": f.t("Après sous-échant.", "Subsampled"), "train": "Train",
             "val": "Validation", "test": "Test"}
-    rows = []
+    ns = load_config()["reduced"]["n_per_class"]                      # [200, 50]
+    n_lo, n_hi = min(ns), max(ns)
+    pct = lambda n, tr: f"{f.n(100 * n / tr, 1)}\xa0%"                # noqa: E731
+    rows, shares = [], []
     for _, r in df.iterrows():
-        red = ("50 / 200" if r["Label"] in rare else
+        red = (f"{n_lo} / {n_hi}" if r["Label"] in rare else
                (f.t("exclue", "excluded") if r["après nettoyage"] == "0" else f.t("toutes", "all")))
-        rows.append([r["Label"], *[f.i(int(r[c])) for c in num], red])
-    rows.append([f.t("Total", "Total"), *[f.i(df[c].astype(int).sum()) for c in num], ""])
+        row = [r["Label"], *[f.i(int(r[c])) for c in num], red]
+        if not compact:  # part du train complet que représente le train réduit (le « vrai » pourcentage)
+            tr = int(r["train"])
+            if r["Label"] in rare:
+                row.append(f"{pct(n_lo, tr)} / {pct(n_hi, tr)}")
+                shares.append(100 * n_lo / tr)
+            else:
+                row.append("—" if tr == 0 else "100\xa0%")
+        rows.append(row)
+    rows.append([f.t("Total", "Total"), *[f.i(df[c].astype(int).sum()) for c in num], ""] + ([""] * (not compact)))
     last = len(rows) - 1
+    note = f.t(f"Train réduit : nombre d'exemples par classe rare dans les régimes N = {n_lo} / N = {n_hi}.",
+               f"Reduced train: examples per rare class in the N = {n_lo} / N = {n_hi} regimes.")
+    header = [f.t("Classe", "Class"), *[head[c] for c in num], f.t("Train réduit", "Reduced train")]
+    if not compact:
+        header.append(f.t("Part du train", "Share of train"))
+        note += f.t(f" Part du train : ce que représente le train réduit dans le train complet de la classe. Un "
+                    f"effectif fixe donne des pourcentages inégaux (de {f.n(min(shares), 1)} à {f.n(max(shares), 1)} % "
+                    f"pour N = {n_lo}) mais le même nombre d'exemples à chaque classe ; un régime en pourcentage "
+                    f"aurait l'inverse, et un plancher fausserait le pourcentage des classes les plus rares.",
+                    f" Share of train: what the reduced train represents in the class's full train. A fixed count "
+                    f"gives unequal percentages ({f.n(min(shares), 1)} to {f.n(max(shares), 1)} % for N = {n_lo}) but "
+                    f"the same number of examples for every class; a percentage regime would do the opposite, and a "
+                    f"floor would distort the percentage of the rarest classes.")
     return Table(f.t("Effectifs par classe (nombre de flux) aux étapes de la préparation",
                      "Number of flows per class at each preparation step"),
-                 [f.t("Classe", "Class"), *[head[c] for c in num], f.t("Train réduit", "Reduced train")],
-                 rows, note=f.t("Train réduit : nombre d'exemples par classe rare dans les régimes N = 50 / N = 200.",
-                                "Reduced train: examples per rare class in the N = 50 / N = 200 regimes."),
-                 source="results/cleaning_report.md", align="l" + "r" * len(num) + "c",
-                 bold={(last, j) for j in range(len(num) + 2)}, rules=[last - 1])
+                 header, rows, note=note, source="results/cleaning_report.md, configs/data.yaml",
+                 align="l" + "r" * len(num) + "c" + ("c" * (not compact)),
+                 bold={(last, j) for j in range(len(header))}, rules=[last - 1])
+
+
+def t_dedup(f: F) -> Table:
+    df = _csv("dedup_policies.csv")
+    d = _json("dedup_policies.json")
+    c0, c1, c2 = "lignes valides", "politique 1 (ambigus supprimés)", "politique 2 (première occurrence)"
+    sgn = lambda x: "0" if x == 0 else ("+" if x > 0 else "−") + f.i(abs(x))  # noqa: E731
+    rows = [[r.Label, f.i(r[c0]), f.i(r[c1]), f.i(r[c2]), sgn(r[c2] - r[c1])] for _, r in df.iterrows()]
+    rows.append([f.t("Total", "Total"), f.i(df[c0].sum()), f.i(df[c1].sum()), f.i(df[c2].sum()),
+                 sgn(df[c2].sum() - df[c1].sum())])
+    last = len(rows) - 1
+    ps = d["portscan"]
+    first = ", ".join(f"{k} : {f.i(v)}" if f.lang == "fr" else f"{k}: {f.i(v)}"
+                      for k, v in ps["groups_first_label"].items())
+    return Table(f.t("Effectifs après dédoublonnage selon la politique appliquée aux flux ambigus",
+                     "Number of flows after deduplication under each policy for ambiguous flows"),
+                 [f.t("Classe", "Class"), f.t("Lignes valides", "Valid rows"),
+                  f.t("Politique 1 : ambigus supprimés", "Policy 1: ambiguous removed"),
+                  f.t("Politique 2 : première occurrence", "Policy 2: first occurrence"),
+                  f.t("Écart (2 − 1)", "Difference (2 − 1)")], rows,
+                 note=f.t(f"Flux ambigus : mêmes variables, étiquettes différentes ({f.i(d['ambiguous_groups'])} "
+                          f"groupes, {f.i(d['ambiguous_rows'])} lignes). Groupes contenant PortScan : "
+                          f"{f.i(ps['groups_with_portscan'])} ; étiquette du premier flux — {first}. La politique 1 "
+                          f"est celle de toutes les expériences.",
+                          f"Ambiguous flows: same features, different labels ({f.i(d['ambiguous_groups'])} groups, "
+                          f"{f.i(d['ambiguous_rows'])} rows). Groups containing PortScan: "
+                          f"{f.i(ps['groups_with_portscan'])}; label of the first flow — {first}. Policy 1 is used "
+                          f"in every experiment."),
+                 source="results/dedup_policies.csv, results/dedup_policies.json (scripts/28_dedup_policies.py)",
+                 align="lrrrr", bold={(last, j) for j in range(5)}, rules=[last - 1])
 
 
 KIND = {"nonneg": ("Non-négativité", "Non-negativity"), "integer": ("Intégralité", "Integrality"),
@@ -168,39 +220,53 @@ def t_hparams_gan(f: F) -> Table:
     lam = _json("gan/lambda_choice.json")
     grid = load_config("configs/gan/sweep_B.yaml")["lambdas"]
     cc = load_config("configs/gan/C_N50.yaml")
+    cv = load_config("configs/gan/Cconv_N50.yaml")["model"]
+    gc, dc = cv["g_channels"], cv["d_channels"]
+    ALL = "A, B, C, Cconv"
     hid = lambda h: f"{h[0]} × {len(h)}"  # noqa: E731
     sep = " ; " if f.lang == "fr" else "; "
     rows = [
-        [f.t("Bruit z (dimension)", "Noise z (dimension)"), f.i(m["z_dim"]), "A, B, C"],
-        [f.t("Embedding de classe (dimension)", "Class embedding (dimension)"), f.i(m["emb_dim"]), "A, B, C"],
+        [f.t("Bruit z (dimension)", "Noise z (dimension)"), f.i(m["z_dim"]), ALL],
+        [f.t("Embedding de classe (dimension)", "Class embedding (dimension)"), f.i(m["emb_dim"]), ALL],
         [f.t("Générateur : couches cachées", "Generator: hidden layers"),
          f"{hid(m['g_hidden'])}, LeakyReLU({f.g(0.2)})" + f.t(", sortie linéaire", ", linear output"), "A, B, C"],
         [f.t("Critique : couches cachées", "Critic: hidden layers"),
          f"{hid(m['d_hidden'])}, LeakyReLU({f.g(0.2)})" + f.t(", sans normalisation", ", no normalization"), "A, B, C"],
-        [f.t("Itérations du générateur", "Generator iterations"), f.i(tr["iters"]), "A, B, C"],
-        [f.t("Taille de lot", "Batch size"), f.i(tr["batch"]), "A, B, C"],
-        [f.t("Pas de critique par pas de G", "Critic steps per G step"), f.i(tr["n_critic"]), "A, B, C"],
-        [f.t("Pénalité de gradient λ~GP~", "Gradient penalty λ~GP~"), f.g(tr["gp_lambda"]), "A, B, C"],
+        [f.t("Générateur convolutif (matrice 8×8)", "Convolutional generator (8×8 matrix)"),
+         f.t(f"dense → {gc[0]}×2×2 ; ConvT 4×4 → {gc[1]}×4×4 ; ConvT 4×4 → {gc[2]}×8×8 ; conv 3×3 → 1×8×8, "
+             "cases de remplissage ignorées",
+             f"dense → {gc[0]}×2×2; ConvT 4×4 → {gc[1]}×4×4; ConvT 4×4 → {gc[2]}×8×8; conv 3×3 → 1×8×8, "
+             "padding cells ignored"), "Cconv"],
+        [f.t("Critique convolutif (matrice 8×8)", "Convolutional critic (8×8 matrix)"),
+         f.t(f"flux + carte de classe (2 canaux) → conv 3×3 ({dc[0]}) → conv 4×4/2 ({dc[1]}) → conv 4×4/2 "
+             f"({dc[2]}) → linéaire ; tête AC-GAN convolutive",
+             f"flow + class map (2 channels) → conv 3×3 ({dc[0]}) → conv 4×4/2 ({dc[1]}) → conv 4×4/2 "
+             f"({dc[2]}) → linear; convolutional AC-GAN head"), "Cconv"],
+        [f.t("Itérations du générateur", "Generator iterations"), f.i(tr["iters"]), ALL],
+        [f.t("Taille de lot", "Batch size"), f.i(tr["batch"]), ALL],
+        [f.t("Pas de critique par pas de G", "Critic steps per G step"), f.i(tr["n_critic"]), ALL],
+        [f.t("Pénalité de gradient λ~GP~", "Gradient penalty λ~GP~"), f.g(tr["gp_lambda"]), ALL],
         [f.t("Optimiseur", "Optimizer"),
          f"Adam, lr = {f.g(tr['lr_g'])}, β = ({f.g(tr['betas'][0])}{', ' if f.lang == 'en' else ' ; '}"
-         f"{f.g(tr['betas'][1])})", "A, B, C"],
-        [f.t("Écrêtage de la norme du gradient", "Gradient-norm clipping"), f.g(tr["grad_clip"]), "A, B, C"],
-        [f.t("Précision", "Precision"), "float32", "A, B, C"],
+         f"{f.g(tr['betas'][1])})", ALL],
+        [f.t("Écrêtage de la norme du gradient", "Gradient-norm clipping"), f.g(tr["grad_clip"]), ALL],
+        [f.t("Précision", "Precision"), "float32", ALL],
         [f.t("Instantanés candidats (sélection)", "Candidate snapshots (selection)"),
          f.t(f"{f.i(tr['iters'] // tr['snapshot_every'])}, un tous les {f.i(tr['snapshot_every'])} pas",
-             f"{f.i(tr['iters'] // tr['snapshot_every'])}, one every {f.i(tr['snapshot_every'])} steps"), "A, B, C"],
+             f"{f.i(tr['iters'] // tr['snapshot_every'])}, one every {f.i(tr['snapshot_every'])} steps"), ALL],
         [f.t("Tirage des lignes réelles", "Real-row sampling"),
-         f.t("empirique (A, B) ; équilibré par classe (C)", "empirical (A, B); class-balanced (C)"), "A, B, C"],
+         f.t("empirique (A, B) ; équilibré par classe (C, Cconv)", "empirical (A, B); class-balanced (C, Cconv)"), ALL],
         [f.t("Pénalité de plausibilité λ", "Plausibility penalty λ"),
          f.t("grille {", "grid {") + sep.join(f.g(x) for x in grid) + "}" + f.t(" ; retenu : ", "; chosen: ")
-         + f"{f.g(lam['reduced_N50']['lambda'])} (N = 50), {f.g(lam['reduced_N200']['lambda'])} (N = 200)", "B, C"],
-        [f.t("Poids de la tête AC-GAN", "AC-GAN head weight"), f.g(cc["aux"]["weight"]), "C"],
-        [f.t("Graine", "Seed"), f.i(base["seed"]), "A, B, C"],
+         + f"{f.g(lam['reduced_N50']['lambda'])} (N = 50), {f.g(lam['reduced_N200']['lambda'])} (N = 200)", "B, C, Cconv"],
+        [f.t("Poids de la tête AC-GAN", "AC-GAN head weight"), f.g(cc["aux"]["weight"]), "C, Cconv"],
+        [f.t("Graine", "Seed"), f.i(base["seed"]), ALL],
     ]
-    return Table(f.t("Hyperparamètres des générateurs (budget identique pour A, B et C)",
-                     "Generator hyperparameters (identical budget for A, B and C)"),
+    return Table(f.t("Hyperparamètres des générateurs (budget identique pour A, B, C et Cconv)",
+                     "Generator hyperparameters (identical budget for A, B, C and Cconv)"),
                  [f.t("Paramètre", "Parameter"), f.t("Valeur", "Value"), f.t("Variantes", "Variants")], rows,
-                 source="configs/gan/base.yaml, configs/gan/sweep_B.yaml, results/gan/lambda_choice.json",
+                 source="configs/gan/base.yaml, configs/gan/Cconv_N50.yaml, configs/gan/sweep_B.yaml, "
+                        "results/gan/lambda_choice.json",
                  align="llc")
 
 
@@ -266,9 +332,11 @@ def t_env(f: F) -> Table:
 def t_compute(f: F) -> Table:
     c = _csv("compute.csv")
     c["used"] = ~c["utilisé"].astype(str).str.startswith("non")
-    use = {"GPU local RTX A2000": ("entraînement des GAN, régime N = 50", "GAN training, N = 50 regime"),
+    use = {"GPU local RTX A2000": ("entraînement des GAN, régime N = 50 (y compris Cconv)",
+                                   "GAN training, N = 50 regime (including Cconv)"),
            "Kaggle Tesla T4": ("entraînement des GAN, régime N = 200", "GAN training, N = 200 regime"),
-           "CPU local": ("grilles d'utilité (baselines et principale)", "utility grids (baselines and main)")}
+           "CPU local": ("grilles d'utilité (baselines, principale, ablation convolutive)",
+                         "utility grids (baselines, main, convolutional ablation)")}
     rows = []
     for p, (fr_, en_) in use.items():
         d = c[c.poste == p]
@@ -325,9 +393,11 @@ def t_gan(f: F) -> Table:
                   f.t("Rappel rares val", "Rare recall val"), "KS val", "W1 val",
                   f.t("Temps actif (min)", "Active time (min)"), f.t("Machine", "Machine")], rows,
                  note=f.t("* λ retenu sur la validation. C_N50_noaux / C_N50_nobal : ablations de C (sans tête "
-                          "AC-GAN / sans tirage équilibré). KS et W1 : synthétique contre validation réelle, classes rares.",
+                          "AC-GAN / sans tirage équilibré). Cconv_N50 : C avec générateur et critique convolutifs sur "
+                          "la matrice 8×8. KS et W1 : synthétique contre validation réelle, classes rares.",
                           "* λ chosen on validation. C_N50_noaux / C_N50_nobal: ablations of C (no AC-GAN head / "
-                          "no balanced sampling). KS and W1: synthetic vs real validation, rare classes."),
+                          "no balanced sampling). Cconv_N50: C with a convolutional generator and critic on the 8×8 "
+                          "matrix. KS and W1: synthetic vs real validation, rare classes."),
                  source="results/gan/summary.csv, results/gan/lambda_choice.json", rules=[n50 - 1])
 
 
@@ -474,6 +544,131 @@ def t_fidelity(f: F, ref: str = "heldout") -> Table:
                  source="results/fidelity/summary.csv, results/fidelity/fidelity_runs.csv", align="llcccccc")
 
 
+def t_plaus(f: F) -> Table:
+    """Régime principal N50 : violations par type de contrainte, avant -> après la projection (post-traitement)."""
+    kept = _csv("constraints_catalog.csv")
+    n = kept[kept.kept.astype(str) == "True"].groupby("kind").size()
+    vals: dict[str, pd.Series] = {}
+    for rel, variants in (("fidelity/fidelity_runs.csv", ["smote", "A", "B", "C"]),
+                          ("fidelity_conv/fidelity_runs.csv", ["Cconv"])):
+        r = _csv(rel)
+        m = r[(r.reference == "heldout") & (r.regime == "reduced_N50")].groupby("variant").mean(numeric_only=True)
+        vals.update({v: m.loc[v] for v in variants})
+    kinds = [("nonneg", "Positivité", "Non-negativity"), ("bound", "Borne inférieure", "Lower bound"),
+             ("integer", "Intégralité", "Integrality"), ("binary", "Binaires", "Binary"),
+             ("in_set", "Modalités", "Categories"), ("order", "Ordre", "Order"), ("equality", "Égalité", "Equality"),
+             ("all", "Au moins une", "At least one")]
+    rows = []
+    for k, fr_, en in kinds:
+        row = [f.t(fr_, en), str(int(n.sum() if k == "all" else n[k]))]
+        row += [f"{f.n(s[f'viol_before:rows_any[{k}]'], 2)} → {f.n(s[f'viol_after:rows_any[{k}]'], 2)}"
+                for s in vals.values()]
+        rows.append(row)
+    return Table(f.t("Plausibilité à N = 50 : part des lignes violant au moins une contrainte de chaque type, "
+                     "avant → après la projection (r = 1, 3 graines)",
+                     "Plausibility at N = 50: share of rows violating at least one constraint of each type, "
+                     "before → after projection (r = 1, 3 seeds)"),
+                 [f.t("Type de contrainte", "Constraint type"), f.t("Nombre", "Count"),
+                  *[f.aug(v) for v in vals]], rows, rules=[4, 6],
+                 note=f.t("Projection : post-traitement commun (section [[sec:pp]]), qui ne traite que les "
+                          "contraintes à une variable. Avant projection, même les valeurs nulles du réel ressortent "
+                          "très légèrement négatives après un aller-retour par la transformation (précision float32) : "
+                          "ces contraintes n'ont de sens qu'après projection. Le train réduit réel ne viole aucune de "
+                          "ces contraintes.",
+                          "Projection: common post-processing, which only handles single-variable constraints. "
+                          "Before projection, even the zero values of real data come out very slightly negative after "
+                          "a round trip through the transformation (float32 precision): these constraints are only "
+                          "meaningful after projection. The real reduced train violates none of these constraints."),
+                 source="results/fidelity/fidelity_runs.csv, results/fidelity_conv/fidelity_runs.csv, "
+                        "results/constraints_catalog.csv", align="lc" + "c" * len(vals))
+
+
+def t_conv(f: F) -> Table:
+    """Ablation d'architecture à N = 50 : C (perceptrons) contre Cconv (convolutifs sur la matrice 8×8)."""
+    g = _csv("gan/summary.csv").set_index("run")
+    u = _csv("utility/conv/summary.csv")
+    fid, fruns = _csv("fidelity_conv/summary.csv"), _csv("fidelity_conv/fidelity_runs.csv")
+    mem = _csv("memorization_conv/summary.csv")
+    gens = load_config("configs/utility_conv.yaml")["generators"]["reduced_N50"]
+    reg, cols = "reduced_N50", ("C", "Cconv")
+    vb = fruns[(fruns.reference == "heldout") & (fruns.regime == reg)].groupby("variant").mean(numeric_only=True)
+
+    def run(v: str) -> pd.Series:
+        return g.loc[_gen_run(reg, v) if v in ("A", "B", "C") else gens[v]]
+
+    def util(v: str, mod: str, ratio: int) -> str:
+        r = u[(u.regime == reg) & (u.model == mod) & (u.augmenter == v) & (u.ratio == ratio)].iloc[0]
+        return f.ci(r.f1_macro_mean, r.f1_macro_ci_lo, r.f1_macro_ci_hi)
+
+    def fi(v: str) -> pd.Series:
+        return fid[(fid.reference == "heldout") & (fid.regime == reg) & (fid.variant == v)].iloc[0]
+
+    def me(v: str) -> pd.Series:
+        return mem[(mem.regime == reg) & (mem.variant == v)].iloc[0]
+
+    spec = [
+        (f.t("Paramètres de G / de D", "Parameters of G / D"),
+         lambda v: f"{f.i(run(v).n_params_G)} / {f.i(run(v).n_params_D)}"),
+        (f.t("Temps actif d'entraînement (min)", "Active training time (min)"),
+         lambda v: f.n(run(v).active_train_seconds / 60, 0)),
+        (f.t("Itération retenue (validation)", "Selected iteration (validation)"), lambda v: f.i(run(v).selected_iter)),
+        ("KS val ↓", lambda v: f.n(run(v).val_ks_rare)), ("W1 val ↓", lambda v: f.n(run(v).val_w1_rare)),
+        ("F1 val ↑", lambda v: f.n(run(v).val_f1_macro)),
+        (f.t("F1 test LightGBM r = 1", "Test F1 LightGBM r = 1"), lambda v: util(v, "lgbm", 1)),
+        (f.t("F1 test LightGBM r = 4", "Test F1 LightGBM r = 4"), lambda v: util(v, "lgbm", 4)),
+        (f.t("F1 test MLP r = 1", "Test F1 MLP r = 1"), lambda v: util(v, "mlp", 1)),
+        (f.t("F1 test MLP r = 4", "Test F1 MLP r = 4"), lambda v: util(v, "mlp", 4)),
+        ("KS ↓", lambda v: f.n(fi(v).ks_rare)), ("W1 ↓", lambda v: f.n(fi(v).w1_rare)),
+        (f.t("AUC du discriminateur ↓", "Discriminator AUC ↓"), lambda v: f.n(fi(v).disc_auc)),
+        (f.t("Viol. ordre : avant → après", "Order viol.: before → after"),
+         lambda v: f"{f.n(vb.loc[v]['viol_before:rows_any[order]'], 2)} → "
+                   f"{f.n(vb.loc[v]['viol_after:rows_any[order]'], 2)}"),
+        (f.t("Viol. égalité après", "Equality viol. after"),
+         lambda v: f.n(vb.loc[v]["viol_after:rows_any[equality]"], 2)),
+        (f.t("DCR médiane / réel jamais vu", "Median DCR / unseen real"), lambda v: f.n(me(v).dcr_ratio_median, 1)),
+        (f.t("Quasi-doublons ; doublons exacts (train / test)", "Near-dup.; exact dup. (train / test)"),
+         lambda v: f"{f.n(me(v).near_dup_rate_syn)} ; {f.i(me(v).exact_in_full_train)} / {f.i(me(v).exact_in_test)}"
+         if f.lang == "fr" else
+         f"{f.n(me(v).near_dup_rate_syn)}; {f.i(me(v).exact_in_full_train)} / {f.i(me(v).exact_in_test)}"),
+    ]
+    rows = [[lab, *[fn(v) for v in cols]] for lab, fn in spec]
+    return Table(f.t("Ablation d'architecture à N = 50 : C (perceptrons multicouches) contre Cconv (convolutifs sur "
+                     "la matrice 8×8), mêmes ingrédients et même budget",
+                     "Architecture ablation at N = 50: C (multilayer perceptrons) vs Cconv (convolutional on the "
+                     "8×8 matrix), same ingredients and same budget"),
+                 [f.t("Indicateur", "Indicator"), f.t("C (MLP)", "C (MLP)"), f.t("Cconv (convolutif)", "Cconv (conv.)")],
+                 rows, rules=[1, 5, 9, 14],
+                 note=f.t("Validation : instantané retenu (KS, W1 : classes rares). Test : F1 macro, moyenne de 3 graines "
+                          "[IC 95 % bootstrap]. Fidélité et plausibilité : contre le réel jamais vu, r = 1 ; "
+                          "mémorisation : r = 4. Une graine par générateur.",
+                          "Validation: selected snapshot (KS, W1: rare classes). Test: macro F1, mean of 3 seeds "
+                          "[95% bootstrap CI]. Fidelity and plausibility: against unseen real data, r = 1; "
+                          "memorization: r = 4. One seed per generator."),
+                 source="results/gan/summary.csv, results/utility/conv/summary.csv, results/fidelity_conv/, "
+                        "results/memorization_conv/summary.csv", align="lcc")
+
+
+def t_conv_paired(f: F) -> Table:
+    """Famille de tests séparée de l'ablation convolutive (Holm sur ces seules comparaisons)."""
+    p = _csv("utility/conv/paired.csv")
+    sep = " ; " if f.lang == "fr" else ", "
+    rows = [[MOD[r.model], str(int(r.ratio)), f"{f.aug(r.a)} − {f.aug(r.b)}",
+             f"{f.s(r.f1_macro_diff, 4)} [{f.s(r.f1_macro_ci_lo, 4)}{sep}{f.s(r.f1_macro_ci_hi, 4)}]",
+             f.n(r.f1_macro_p_holm), f.s(r.recall_rare_diff, 4)] for r in p.itertuples()]
+    bold = {(i, 4) for i, r in enumerate(p.itertuples()) if r.f1_macro_p_holm < 0.05}
+    return Table(f.t(f"Ablation convolutive à N = 50 : comparaisons appariées (famille séparée, Holm sur les {len(p)} "
+                     "tests)",
+                     f"Convolutional ablation at N = 50: paired comparisons (separate family, Holm over the {len(p)} "
+                     "tests)"),
+                 [f.t("Modèle", "Model"), "r", f.t("Comparaison", "Comparison"),
+                  f.t("Δ F1 macro [IC 95 %]", "Δ macro F1 [95% CI]"), "p Holm",
+                  f.t("Δ rappel rares", "Δ rare recall")], rows, bold=bold,
+                 note=f.t("En gras : p Holm < 0,05. Ces tests ne modifient pas la famille principale (annexe A).",
+                          "Bold: Holm p < 0.05. These tests leave the main family (appendix A) unchanged."),
+                 source="results/utility/conv/paired.csv (scripts/13_compare.py --config configs/utility_conv.yaml)",
+                 align="lclccc")
+
+
 def t_memo(f: F) -> Table:
     m = _csv("memorization/summary.csv")
     taus = _json("memorization/thresholds.json")
@@ -516,9 +711,10 @@ def t_robust(f: F) -> Table:
 
 
 TABLES: dict[str, Callable[..., Table]] = {
-    "data": t_data, "constraints": t_constraints, "hparams_gan": t_hparams_gan, "hparams_clf": t_hparams_clf,
+    "data": t_data, "dedup": t_dedup, "constraints": t_constraints, "hparams_gan": t_hparams_gan, "hparams_clf": t_hparams_clf,
     "env": t_env, "compute": t_compute, "baselines": t_baselines, "gan": t_gan, "bench": t_bench, "utility": t_utility, "paired": t_paired,
-    "recall": t_recall, "fidelity": t_fidelity, "memo": t_memo, "robust": t_robust,
+    "recall": t_recall, "fidelity": t_fidelity, "plaus": t_plaus, "memo": t_memo, "robust": t_robust,
+    "conv": t_conv, "conv_paired": t_conv_paired,
 }
 
 
