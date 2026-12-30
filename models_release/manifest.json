@@ -1,5 +1,5 @@
 {
-  "description": "Générateurs WGAN-GP conditionnels (state_dict PyTorch du générateur seul) à l'instantané retenu sur la validation ; architecture : configs/gan/<run>.yaml, src/models/wgan_gp_mlp.py.",
+  "description": "Générateurs WGAN-GP conditionnels (state_dict PyTorch du générateur seul) à l'instantané retenu sur la validation ; architecture : configs/gan/<run>.yaml, src/models/wgan_gp_mlp.py (Cconv : src/models/wgan_gp_conv.py).",
   "files": {
     "A_N50_G_selected.pt": {
       "run": "A_N50",
@@ -683,6 +683,74 @@
         "name": "C_N200",
         "variant": "C",
         "regime": "reduced_N200"
+      }
+    },
+    "Cconv_N50_G_selected.pt": {
+      "run": "Cconv_N50",
+      "variant": "Cconv",
+      "regime": "reduced_N50",
+      "selected_iter": 13000,
+      "used_for_synthetic_data": true,
+      "role": "ablation d'architecture (convolutif 8×8)",
+      "sha256": "09016af808664d2cb65b1a2b1a96e4dfd3b1f8885949e19bd0781e5708b58cb2",
+      "config": {
+        "seed": 0,
+        "model": {
+          "z_dim": 64,
+          "emb_dim": 16,
+          "g_hidden": [
+            256,
+            256,
+            256
+          ],
+          "d_hidden": [
+            256,
+            256,
+            256
+          ],
+          "arch": "conv",
+          "g_channels": [
+            128,
+            64,
+            32
+          ],
+          "d_channels": [
+            32,
+            64,
+            128
+          ]
+        },
+        "train": {
+          "iters": 20000,
+          "batch": 512,
+          "n_critic": 5,
+          "gp_lambda": 10.0,
+          "lr_g": 0.0002,
+          "lr_d": 0.0002,
+          "betas": [
+            0.5,
+            0.9
+          ],
+          "sampler": "balanced",
+          "grad_clip": 10.0,
+          "amp": false,
+          "log_every": 100,
+          "snapshot_every": 1000,
+          "ckpt_every": 1000
+        },
+        "plaus": {
+          "lambda": 10.0
+        },
+        "aux": {
+          "weight": 1.0
+        },
+        "select": {
+          "ratio": 4,
+          "seed": 1234
+        },
+        "name": "Cconv_N50",
+        "variant": "Cconv",
+        "regime": "reduced_N50"
       }
     }
   }
