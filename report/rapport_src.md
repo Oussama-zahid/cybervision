@@ -40,13 +40,17 @@ figée, et toutes les sélections (checkpoint, λ) sont faites sur la validation
 
 Sur le test réel, A et B n'apportent pas de gain robuste à N = 50. C améliore le F1 macro de
 {{p:N50|lgbm|4|C|none|f1_macro_diff|+.3f}} (LightGBM) à {{p:N50|mlp|4|C|none|f1_macro_diff|+.3f}} (MLP) par rapport
-au réel seul, et l'ablation montre que ce gain vient du tirage équilibré, pas de la tête auxiliaire. Une perturbation
+au réel seul, et l'ablation montre que ce gain vient du tirage équilibré, pas de la tête auxiliaire. Une variante
+convolutive de C, qui traite chaque flux comme une image 8×8 (Cconv), ne fait ni mieux ni moins bien que C. Une perturbation
 d'un ulp des seules lignes ajoutées montre cependant que seuls
 {{json:results/robustness/summary.json|paired_n50.sign_stable|int}} des
 {{json:results/robustness/summary.json|paired_n50.n|int}} écarts appariés à N = 50 gardent leur signe : le gain de C
 n'est robuste qu'avec le MLP, et le signe de l'écart entre C et SMOTE n'est pas établi. Aucun générateur ne produit
 des flux indiscernables du réel (AUC d'un discriminateur de {{f:heldout|N50|C|disc_auc}} à
 {{f:heldout|N200|A|disc_auc}}), les égalités comptables restent violées, et aucun GAN ne mémorise ses exemples.
+Côté données, {{json:results/dedup_policies.json|portscan.share_ambiguous|pct0}} % des flux PortScan valides sont
+identiques, variable pour variable, à des flux bénins : quelle que soit la politique de dédoublonnage, il ne reste que
+{{json:results/dedup_policies.json|portscan.after_policy_1|int}} flux PortScan distincts.
 
 {.keywords} **Mots-clés :** détection d'intrusion, CIC-IDS2017, données tabulaires synthétiques, WGAN-GP
 conditionnel, classes rares, augmentation de données, contraintes de plausibilité, mémorisation (DCR), partition
@@ -67,12 +71,16 @@ on the validation set.
 On the real test set, A and B bring no robust gain at N = 50. C improves macro F1 by
 {{p:N50|lgbm|4|C|none|f1_macro_diff|+.3f}} (LightGBM) to {{p:N50|mlp|4|C|none|f1_macro_diff|+.3f}} (MLP) over real
 data alone, and the ablation shows that this gain comes from balanced sampling, not from the auxiliary head. A
+convolutional variant of C that treats each flow as an 8×8 image (Cconv) does neither better nor worse than C. A
 one-ulp perturbation of the added rows, however, shows that only
 {{json:results/robustness/summary.json|paired_n50.sign_stable|int}} of the
 {{json:results/robustness/summary.json|paired_n50.n|int}} paired differences at N = 50 keep their sign: the gain of C
 is robust only with the MLP, and the sign of the difference between C and SMOTE is not established. No generator
 produces flows that are indistinguishable from real ones (discriminator AUC from {{f:heldout|N50|C|disc_auc}} to
 {{f:heldout|N200|A|disc_auc}}), accounting equalities remain violated, and no GAN memorizes its training examples.
+On the data side, {{json:results/dedup_policies.json|portscan.share_ambiguous|pct0}} % of valid PortScan flows are
+identical, feature for feature, to benign flows: whatever the deduplication policy, only
+{{json:results/dedup_policies.json|portscan.after_policy_1|int}} distinct PortScan flows remain.
 
 {.keywords} **Keywords:** intrusion detection, CIC-IDS2017, synthetic tabular data, conditional WGAN-GP, rare
 classes, data augmentation, plausibility constraints, memorization (DCR), temporal split.
@@ -84,10 +92,12 @@ classes, data augmentation, plausibility constraints, memorization (DCR), tempor
 |---|---|
 | AC-GAN | *Auxiliary Classifier GAN* : GAN dont le discriminateur prédit aussi la classe |
 | AUC | Aire sous la courbe ROC ; ici, capacité d'un discriminateur à séparer réel et synthétique (0,5 = indiscernable) |
+| Cconv | Variante C dont le générateur et le critique sont convolutifs et travaillent sur la matrice 8×8 |
 | CIC-IDS2017 | Jeu de données de détection d'intrusion de l'Institut canadien pour la cybersécurité |
 | CICFlowMeter | Outil qui agrège les paquets en flux bidirectionnels et calcule leurs caractéristiques |
 | DCR | *Distance to Closest Record* : distance d'une ligne synthétique à la ligne réelle la plus proche |
 | F1 macro | Moyenne non pondérée des F1 par classe (les classes rares pèsent autant que BENIGN) |
+| Flux ambigus | Groupe de flux aux variables identiques mais aux étiquettes différentes |
 | GAN | *Generative Adversarial Network* : réseau génératif antagoniste |
 | GP | *Gradient Penalty* : pénalité sur la norme du gradient du critique |
 | IC | Intervalle de confiance (ici à 95 %, par bootstrap) |
@@ -142,13 +152,17 @@ temporelle et figée dès le premier jour.
 **Modèle retenu.** Notre générateur est un WGAN-GP conditionnel [6, 7] à base de perceptrons multicouches, décliné
 en trois variantes : A (standard), B (avec pénalité de plausibilité) et C (B avec un conditionnement renforcé
 inspiré de CTGAN [9] et de l'AC-GAN [8]). Les trois variantes partagent la même architecture et le même budget
-d'entraînement.
+d'entraînement. Une quatrième variante, Cconv, reprend C avec un générateur et un critique convolutifs [13] qui
+travaillent sur la matrice 8×8 : c'est une ablation d'architecture, menée à N = 50.
 
 **Contributions.** (i) Une pénalité de plausibilité différentiable, calculée dans l'espace brut des variables à
 partir d'un catalogue de contraintes vérifiées sur le réel ; (ii) un benchmark de cinq méthodes dans des conditions
 identiques (réel seul, SMOTE, A, B, C) qui mesure à la fois l'utilité, la fidélité, la plausibilité et la
 mémorisation ; (iii) une ablation qui isole l'ingrédient responsable du gain de C ; (iv) une étude de robustesse
-numérique qui montre quelles conclusions survivent à une perturbation d'un ulp.
+numérique qui montre quelles conclusions survivent à une perturbation d'un ulp ; (v) une ablation d'architecture,
+perceptron multicouche contre réseau convolutif sur la matrice 8×8 ; (vi) une analyse des flux ambigus de
+CIC-IDS2017 sous deux politiques de dédoublonnage, qui montre que près de la moitié des flux PortScan sont
+identiques à des flux bénins.
 
 **Organisation du rapport.** Le chapitre [[sec:sota]] présente l'état de l'art. Le chapitre [[sec:method]] décrit
 l'approche proposée et l'architecture du générateur. Le chapitre [[sec:exp]] détaille les données, les
@@ -178,8 +192,9 @@ de l'attaque. Ils proposent une version corrigée de l'outil et des données.
 
 **Ce que nous en retenons.** Nous utilisons les fichiers d'origine, parce que ce sont ceux de la fiche, mais en
 tenant compte de cette critique : nous écartons les contraintes que le réel lui-même viole (artefacts de
-CICFlowMeter, section [[sec:pretraitement]]), et nous interprétons l'échec complet sur la classe Bot à la lumière de
-ces problèmes d'étiquetage (section [[sec:echecs]]).
+CICFlowMeter, section [[sec:pretraitement]]), nous mesurons combien de flux d'attaque sont identiques à des flux
+bénins (section [[sec:portscan]]), et nous interprétons l'échec complet sur la classe Bot à la lumière de ces
+problèmes d'étiquetage (section [[sec:echecs]]).
 
 ## SMOTE : sur-échantillonnage par interpolation
 
@@ -251,6 +266,22 @@ réel (DCR), utilisée notamment par table-GAN [10].
 **Limites.** CTGAN ne connaît pas les relations entre colonnes : rien n'empêche une moyenne de dépasser un maximum.
 C'est précisément ce manque que notre variante B tente de combler.
 
+## DCGAN : des GAN convolutifs
+
+**Le travail.** Radford, Metz et Chintala [13] proposent des règles d'architecture qui rendent stable
+l'entraînement de GAN convolutifs (DCGAN) : convolutions transposées de pas 2 dans le générateur, convolutions de
+pas 2 dans le discriminateur à la place des couches de mise en commun, activations LeakyReLU dans le
+discriminateur. table-GAN [10] reprend cette architecture pour des données tabulaires, en rangeant chaque ligne dans
+une matrice carrée complétée par des zéros.
+
+**Ce que nous en retenons.** La fiche demande de voir chaque flux comme une matrice 8×8. Notre variante Cconv
+applique ces règles à cette matrice, sans normalisation par lot dans le critique pour rester compatible avec la
+pénalité de gradient [7].
+
+**Limites.** Une convolution suppose que des cases voisines sont liées. Or l'ordre des cases suit celui des colonnes
+de CICFlowMeter : il regroupe les statistiques apparentées, mais deux cases voisines ne décrivent pas toujours des
+grandeurs liées, et ce biais n'a pas de raison évidente d'aider.
+
 ## Synthèse et positionnement
 
 Table: Synthèse des travaux connexes et de ce que nous en reprenons {#tab:sota}
@@ -261,11 +292,14 @@ Table: Synthèse des travaux connexes et de ce que nous en reprenons {#tab:sota}
 | GAN conditionnel [4, 5], WGAN-GP [6, 7] | Génération conditionnée par la classe ; distance de Wasserstein et pénalité de gradient | Architecture et perte de la variante A | Aucune garantie de plausibilité |
 | AC-GAN [8] | Tête auxiliaire qui prédit la classe | Ingrédient (ii) de la variante C | Risque de perte de diversité |
 | CTGAN [9], table-GAN [10] | GAN tabulaire, échantillonnage conditionnel ; DCR | Tirage équilibré (ingrédient (i) de C) ; DCR | Ignore les contraintes entre colonnes |
+| DCGAN [13] | Règles d'architecture pour des GAN convolutifs stables | Réseaux de la variante Cconv sur la matrice 8×8 | Voisinage des cases en partie arbitraire |
 
 Par rapport à ces travaux, notre projet (i) ajoute une pénalité de plausibilité différentiable dérivée d'un
 catalogue de contraintes vérifiées sur le réel, (ii) évalue utilité, fidélité, plausibilité et mémorisation sur une
 partition temporelle figée, avec très peu d'exemples par classe rare et toutes les sélections faites sur la
-validation, et (iii) isole par ablation l'ingrédient responsable du gain de la variante C.
+validation, (iii) isole par ablation l'ingrédient responsable du gain de la variante C, (iv) compare, à ingrédients
+égaux, un perceptron multicouche et un réseau convolutif sur la matrice 8×8, et (v) quantifie les flux d'attaque
+identiques à des flux bénins sous deux politiques de dédoublonnage.
 
 # Approche proposée {#sec:method}
 
@@ -292,9 +326,9 @@ la valeur sentinelle −1 de `Init_Win_bytes_*`), puis toutes les variables sont
 transformations sont ajustés sur le train réduit N = 50 seulement, et l'inverse est exact et testé.
 
 Comme le demande la fiche, chaque flux peut aussi être vu comme une matrice 8×8 : les variables sont rangées ligne par
-ligne et les 11 cases restantes sont des cases de remplissage masquées. Les générateurs présentés ici travaillent
-sur le vecteur (perceptrons multicouches) ; la matrice sert à la visualisation des flux réels et synthétiques. La
-variante convolutive prévue sur la matrice n'a pas été réalisée faute de temps (section [[sec:limites]]).
+ligne et les 11 cases restantes sont des cases de remplissage masquées. Les variantes A, B et C travaillent sur le
+vecteur (perceptrons multicouches) ; la matrice sert à la visualisation des flux réels et synthétiques et à la
+variante convolutive Cconv (section [[sec:conv]]), qui la traite comme une image à un canal.
 
 ## WGAN-GP conditionnel (variante A)
 
@@ -347,13 +381,40 @@ Cette tête n'a rien à voir avec les classifieurs d'évaluation du chapitre [[s
 ingrédients compte, nous entraînons aussi deux ablations à N = 50 : C sans tête auxiliaire, et C sans tirage
 équilibré.
 
-## Post-traitement commun
+## Variante convolutive sur la matrice 8×8 (Cconv) {#sec:conv}
+
+Pour faire le lien avec l'aspect visuel du module, nous posons une seule question d'architecture : à ingrédients
+égaux, un réseau convolutif qui voit le flux comme une image 8×8 fait-il mieux qu'un perceptron multicouche ? Cconv
+reprend exactement la configuration de C à N = 50 (même λ, tirage équilibré, tête auxiliaire de poids 1, même budget
+de 20 000 itérations, même sélection du checkpoint sur la validation) et ne change que les deux réseaux, selon les
+règles du DCGAN [13] (figure [[fig:conv]]) :
+
+- le **générateur** projette le bruit et l'embedding de classe sur une carte 128 × 2 × 2 ; deux convolutions
+  transposées 4×4 de pas 2 donnent 64 × 4 × 4 puis 32 × 8 × 8, et une convolution 3×3 produit la matrice
+  1 × 8 × 8. Les {{count:results/feature_selection.csv|status=retenue}} premières cases, lues ligne par ligne, forment
+  le flux ; les cases de remplissage sont ignorées ;
+- le **critique** reçoit la matrice du flux et une carte 8×8 calculée à partir de l'embedding de classe, empilées en
+  deux canaux, puis trois convolutions (3×3, puis deux 4×4 de pas 2 ; 32, 64 et 128 canaux) et une couche linéaire.
+  La tête auxiliaire de C devient un classifieur convolutif de même structure, qui ne voit que le flux.
+
+![Variante Cconv : générateur et critique convolutifs sur la matrice 8×8](results/figures/architecture_conv.png){width=6.3 key=fig:conv}
+
+Le générateur convolutif compte {{g:Cconv_N50|n_params_G|int}} paramètres contre {{g:C_N50|n_params_G|int}} pour
+celui de C, et le critique {{g:Cconv_N50|n_params_D|int}} contre {{g:C_N50|n_params_D|int}} : les capacités sont du
+même ordre. Le reste de la chaîne (pénalité, post-traitement, génération, évaluation) est inchangé, car les deux
+réseaux ont la même interface (`src/models/wgan_gp_conv.py`). Faute de temps de calcul, Cconv n'est entraîné qu'à
+N = 50 et avec une graine. Ses comparaisons forment une famille de tests séparée (section [[sec:convres]]) : les
+{{count:results/utility/main/paired.csv|}} tests principaux et leur correction de Holm restent inchangés.
+
+## Post-traitement commun {#sec:pp}
 
 Toutes les données synthétiques, y compris celles de SMOTE, passent par le même post-traitement
-(`src/eval/postprocess.py`). Il est volontairement minimal pour que l'effet de B reste mesurable : arrondi des
-variables entières, écrêtage à la borne inférieure physique, variables binaires dans {0, 1}, « zéro exact » pour
-17 variables décimales qui ont une masse en zéro (`results/zero_snap_thresholds.csv`), et modalité la plus proche
-pour `Protocol`. Aucune contrainte d'ordre ou d'égalité n'est réparée ; les violations sont mesurées avant et après.
+(`src/eval/postprocess.py`). C'est une **projection sur les contraintes qui ne portent que sur une variable** :
+arrondi des variables entières, écrêtage à la borne inférieure physique, variables binaires ramenées dans [0, 1] et
+modalité la plus proche pour `Protocol`, auxquels s'ajoute un « zéro exact » pour 17 variables décimales qui ont une
+masse en zéro (`results/zero_snap_thresholds.csv`). Il est volontairement minimal pour que l'effet de B reste
+mesurable. Les contraintes d'ordre et d'égalité, qui lient plusieurs variables, ne sont pas projetées ; les
+violations sont mesurées avant et après la projection.
 
 ## Sélection du checkpoint sur la validation
 
@@ -382,13 +443,26 @@ SSH-Patator, PortScan, Bot, Web Attack) est réduite à N = 200 (régime N200) o
 d'entraînement, tirés par une permutation fixe, de sorte que le train N50 est inclus dans le train N200. Les classes
 majoritaires sont conservées entières. La validation est réduite au prorata (36 et 9 exemples par classe rare).
 
+**Pourquoi un nombre fixe plutôt qu'un pourcentage.** La dernière colonne du tableau [[tab:data]] donne la part du
+train temporel que représente chaque régime. Un régime défini en pourcentage avec un plancher (par exemple 1 % avec
+au moins 20 exemples) cesse d'être un régime à 1 % pour les plus petites classes, où le plancher l'emporte. Avec un
+nombre fixe, toutes les classes rares partent du même nombre d'exemples et le régime est identique pour chacune ; en
+contrepartie, la part retenue varie d'une classe à l'autre : en N50, de moins de 1 % du train (DoS GoldenEye) à plus
+de 7 % (PortScan), et quatre fois plus en N200. **N50 est notre régime principal** : c'est le plus difficile, et
+c'est sur lui que portent le résumé, l'ablation d'architecture et la conclusion. N200 est un régime complémentaire,
+évalué avec exactement le même protocole.
+
 ## Prétraitement {#sec:pretraitement}
 
-**Nettoyage** (`scripts/03_clean_split.py`). Nous regroupons les trois attaques web en une classe « Web Attack »,
-écartons Infiltration et Heartbleed, puis supprimons dans l'ordre : les lignes non finies (`Flow Duration = 0`), les
-valeurs négatives impossibles (la valeur −1 de `Init_Win_bytes_*`, qui signifie « non observé », est conservée), les
-conflits d'étiquettes (mêmes variables, étiquettes différentes) et les doublons sur variables + étiquette, en gardant
-la première occurrence chronologique. Ce dédoublonnage est très fort pour PortScan, qui passe de 158 930 à 1 850 flux.
+**Nettoyage** (`scripts/03_clean_split.py`). L'horodatage des fichiers est sur 12 heures sans indication AM/PM :
+une heure inférieure à 8 est lue comme l'après-midi (`results/data_audit.md`). Engelen et al. [2] ont eux aussi dû
+corriger les horodatages et les étiquettes de CIC-IDS2017. Nous regroupons ensuite les trois attaques web en une
+classe « Web Attack », écartons Infiltration et Heartbleed, puis supprimons dans l'ordre : les lignes non finies
+(`Flow Duration = 0`), les valeurs négatives impossibles (la valeur −1 de `Init_Win_bytes_*`, qui signifie « non
+observé », est conservée), les flux ambigus (groupes de flux aux variables identiques mais aux étiquettes
+différentes, supprimés en entier : c'est notre **politique 1**) et les doublons sur variables + étiquette, en gardant
+la première occurrence chronologique. Ce dédoublonnage est très fort pour PortScan, qui passe de 158 930 à 1 850 flux ;
+la section [[sec:portscan]] analyse ce constat et montre qu'il ne dépend pas de la politique choisie.
 Enfin, BENIGN est sous-échantillonné à 200 000 flux, DoS Hulk et DDoS à 30 000, pour que les expériences restent
 faisables sur nos machines.
 
@@ -426,7 +500,8 @@ temps mesuré à l'horloge.
 ## Hyperparamètres
 
 Les hyperparamètres des générateurs (tableau [[tab:hgan]]) sont identiques pour A, B et C ; seuls changent la
-pénalité (B, C), le tirage des lignes et la tête auxiliaire (C). Les classifieurs d'évaluation (tableau [[tab:hclf]])
+pénalité (B, C), le tirage des lignes et la tête auxiliaire (C). Cconv reprend tous les réglages de C et ne change
+que les deux réseaux. Les classifieurs d'évaluation (tableau [[tab:hclf]])
 reprennent les réglages fixés au premier jour pour les baselines, avant tout entraînement de générateur. La seule
 modification de LightGBM (`min_sum_hessian_in_leaf` et `reg_lambda`) a été faite pour corriger une divergence
 constatée sur le train ; nous revenons sur ce point dans les déclarations.
@@ -449,8 +524,11 @@ constatée sur le train ; nous revenons sur ce point dans les déclarations.
   et synthétique en validation croisée. La référence principale est formée des lignes rares du train temporel qui
   ne font pas partie des sous-ensembles réduits : du « réel jamais vu », de la même période, qu'aucun générateur n'a
   vu. Le plancher est le train réduit lui-même comparé à cette référence.
-- **Plausibilité.** Part des lignes violant au moins une contrainte d'ordre ou d'égalité, avant et après
-  post-traitement.
+- **Plausibilité.** Les {{count:results/constraints_catalog.csv|kept=True}} contraintes conservées du catalogue
+  sont évaluées sur chaque ligne synthétique, avant et après la projection du post-traitement (section [[sec:pp]]).
+  Les contraintes à une variable (bornes, intégralité, binaires, modalités) sont satisfaites par construction après
+  la projection ; l'indicateur rapporté est donc la part des lignes violant au moins une contrainte d'ordre ou
+  d'égalité, les deux types que la projection ne corrige pas.
 - **Mémorisation** (r = 4, 3 graines). DCR de chaque ligne synthétique (distance euclidienne, dans l'espace
   normalisé, à la plus proche ligne du train réduit de la même classe), comparée à la DCR de lignes réelles jamais
   vues ; seuil de quasi-doublon τ égal au quantile 5 % des DCR des lignes rares de validation ; doublons exacts par
@@ -466,7 +544,8 @@ figée, même train réduit, même quantité ajoutée (r fois le nombre d'exempl
 même post-traitement, mêmes classifieurs avec les mêmes hyperparamètres et les mêmes graines. Les trois GAN ont le
 même budget d'entraînement : même architecture, 20 000 itérations, lots de 512. Les temps diffèrent parce que la
 pénalité de B et la tête de C coûtent du calcul à chaque pas, et parce que les deux régimes n'ont pas tourné sur la
-même machine.
+même machine. La variante convolutive Cconv, évaluée dans les mêmes conditions à N = 50, est présentée à part
+(section [[sec:convres]]) pour ne pas modifier la famille de tests principale.
 
 Avant les GAN, le tableau [[tab:baselines]] situe les trois classifieurs dans les deux régimes. À N = 50, SMOTE
 améliore nettement tous les classifieurs (MLP : de {{u:N50|mlp|none|0}} à {{u:N50|mlp|smote|4}} avec r = 4, IC
@@ -489,8 +568,8 @@ de λ donne λ = {{json:results/gan/lambda_choice.json|reduced_N50.lambda|g}} en
 égalité de rang Borda ({{json:results/gan/lambda_choice.json|reduced_N50.ranks.B_N50_l10|.1f}}), parce que le
 troisième critère (lignes violant au moins une contrainte non entière avant post-traitement) vaut
 {{g:B_N50_l10|viol_rows_before|.1f}} pour toutes ; la règle fixée à l'avance départage alors par le F1 de validation.
-Ce F1 varie d'ailleurs peu d'un générateur à l'autre ({{g:C_N50_nobal|val_f1_macro}} à {{g:B_N50_l10|val_f1_macro}}
-en N50) : avec 9 exemples de validation par classe rare, il discrimine mal les générateurs.
+Ce F1 varie d'ailleurs peu d'un générateur à l'autre ({{g:C_N50_nobal|val_f1_macro}} à {{g:Cconv_N50|val_f1_macro}}
+en N50, Cconv compris) : avec 9 exemples de validation par classe rare, il discrimine mal les générateurs.
 
 ::: table gan key=tab:gan size=8
 
@@ -554,6 +633,13 @@ test mêle fidélité et glissement temporel.
 
 ![Fidélité des classes rares : KS, W1 et AUC du discriminateur (référence : réel jamais vu)](results/figures/fidelity.png){width=6.3 key=fig:fidelity}
 
+Le tableau [[tab:plaus]] évalue la plausibilité avec toutes les contraintes conservées, type par type, avant et après
+la projection, pour le régime principal. Avant projection, toutes les lignes synthétiques violent au moins une
+contrainte, ne serait-ce que d'intégralité. Après, aucune ligne évaluée ne viole plus une contrainte à une variable :
+il ne reste que les contraintes d'ordre et d'égalité, que la projection ne traite pas.
+
+::: table plaus key=tab:plaus size=8.5
+
 Côté plausibilité (figure [[fig:violations]]), les égalités comptables sont violées sur environ
 {{f:heldout|N50|C|viol_after:rows_any[equality]|pct0}} % des lignes de A, B et C, avant comme après post-traitement.
 Pour les contraintes d'ordre, B (N50) est le seul à réduire nettement les violations
@@ -569,7 +655,7 @@ N50) : arrondir séparément des compteurs interpolés casse des relations comme
 
 ![Part des lignes violant au moins une contrainte d'ordre ou d'égalité, avant et après post-traitement](results/figures/violations.png){width=6.3 key=fig:violations}
 
-## Mémorisation (Q4)
+## Mémorisation (Q4) {#sec:memo}
 
 ::: table memo key=tab:memo size=8.5
 
@@ -622,6 +708,99 @@ les comparaisons C − SMOTE. Les intervalles bootstrap et la correction de Holm
 
 ![Écarts N50 sous un décalage de ± 1 ulp : en bleu, signe stable ; en orange, signe instable](results/figures/robustness_stability.png){width=6.3 key=fig:robust}
 
+## Ablation d'architecture : perceptron multicouche contre réseau convolutif {#sec:convres}
+
+Le tableau [[tab:conv]] compare C et Cconv sur tous les indicateurs, à N = 50 ; le tableau [[tab:convpaired]] donne
+les comparaisons appariées de la famille de tests séparée.
+
+::: table conv key=tab:conv size=8.5
+
+**Sur la validation, les deux architectures se valent.** L'instantané retenu de Cconv a un KS de
+{{g:Cconv_N50|val_ks_rare}} (C : {{g:C_N50|val_ks_rare}}) et un W1 de {{g:Cconv_N50|val_w1_rare}}
+(C : {{g:C_N50|val_w1_rare}}). Son F1 de validation est un peu plus élevé ({{g:Cconv_N50|val_f1_macro}} contre
+{{g:C_N50|val_f1_macro}}), mais ce critère discrimine mal les générateurs (section [[sec:ablation]]).
+
+**Sur le test, Cconv aide autant que C, sans plus.** Comme C, Cconv améliore le réel seul dans les quatre
+configurations (de {{csv:results/utility/conv/paired.csv|model=lgbm;ratio=4;a=Cconv;b=none|f1_macro_diff|+.3f}} à {{csv:results/utility/conv/paired.csv|model=mlp;ratio=4;a=Cconv;b=none|f1_macro_diff|+.3f}}), avec des écarts significatifs après Holm dans la famille
+séparée. En revanche, les quatre écarts Cconv − C changent de signe ({{csv:results/utility/conv/paired.csv|model=lgbm;ratio=1;a=Cconv;b=C|f1_macro_diff|+.3f}} et {{csv:results/utility/conv/paired.csv|model=lgbm;ratio=4;a=Cconv;b=C|f1_macro_diff|+.3f}} avec
+LightGBM, {{csv:results/utility/conv/paired.csv|model=mlp;ratio=1;a=Cconv;b=C|f1_macro_diff|+.3f}} et {{csv:results/utility/conv/paired.csv|model=mlp;ratio=4;a=Cconv;b=C|f1_macro_diff|+.3f}} avec le MLP) et restent dans l'amplitude que produit un décalage
+d'un ulp sur la moyenne des graines (jusqu'à {{json:results/robustness/summary.json|n50.lgbm.amp_seedmean_max|.3f}}
+avec LightGBM et {{json:results/robustness/summary.json|n50.mlp.amp_seedmean_max|.3f}} avec le MLP, section
+[[sec:robustesse]]). Le seul écart notable (MLP, r = 1) vient encore de DoS Slowhttptest : son rappel tombe à
+{{csv:results/utility/conv/runs.csv|regime=reduced_N50;model=mlp;augmenter=Cconv;ratio=1;seed=1|recall[DoS Slowhttptest]|.2f}} et {{csv:results/utility/conv/runs.csv|regime=reduced_N50;model=mlp;augmenter=Cconv;ratio=1;seed=2|recall[DoS Slowhttptest]|.2f}} pour deux des trois graines, contre {{csv:results/utility/conv/runs.csv|regime=reduced_N50;model=mlp;augmenter=Cconv;ratio=1;seed=0|recall[DoS Slowhttptest]|.2f}} pour la troisième.
+
+::: table conv_paired key=tab:convpaired size=8
+
+**Fidélité, plausibilité et mémorisation : le même profil que C.** Contre le réel jamais vu, Cconv a le même KS
+que C ({{csv:results/fidelity_conv/summary.csv|reference=heldout;regime=reduced_N50;variant=Cconv|ks_rare|.3f}} contre {{f:heldout|N50|C|ks_rare}}), un W1 voisin
+({{csv:results/fidelity_conv/summary.csv|reference=heldout;regime=reduced_N50;variant=Cconv|w1_rare|.3f}} contre {{f:heldout|N50|C|w1_rare}}), et le discriminateur le sépare toujours
+du réel (AUC {{csv:results/fidelity_conv/summary.csv|reference=heldout;regime=reduced_N50;variant=Cconv|disc_auc|.3f}}). Il viole autant les contraintes d'ordre
+({{csv:results/fidelity_conv/summary.csv|reference=heldout;regime=reduced_N50;variant=Cconv|viol_after:rows_any[order]|.2f}} des lignes après projection, contre
+{{f:heldout|N50|C|viol_after:rows_any[order]|.2f}} pour C) et les égalités (tableau [[tab:plaus]]). Il ne mémorise
+pas : aucun doublon exact ni quasi-doublon, et une DCR médiane
+{{csv:results/memorization_conv/summary.csv|regime=reduced_N50;variant=Cconv|dcr_ratio_median|.1f}} fois celle du
+réel jamais vu (C : {{m:N50|C|dcr_ratio_median|.1f}}). La figure [[fig:convmat]] le montre : les matrices 8×8
+moyennes de C et de Cconv sont presque identiques, et proches de celles du réel.
+
+![Matrices 8×8 moyennes par classe rare (N = 50) : réel (train réduit), C et Cconv ; |Δ| : écart absolu moyen à la matrice réelle](results/figures/matrices8x8_C_N50_vs_Cconv_N50.png){width=6.3 key=fig:convmat}
+
+**Coût.** Les réseaux convolutifs ont un peu plus de paramètres que les perceptrons, et l'entraînement de Cconv a
+été nettement plus long (tableau [[tab:conv]]), en partie à cause d'un ralentissement de la machine après une mise
+en veille en fin d'entraînement ; la durée de la mise en veille elle-même est exclue du temps actif.
+
+**Conclusion de l'ablation.** À ingrédients égaux, voir le flux comme une image 8×8 ne change ni l'utilité, ni la
+fidélité, ni la plausibilité : ce qui compte est le tirage équilibré des classes (section [[sec:ablation]]), pas
+l'architecture. C'est cohérent avec la limite notée dans l'état de l'art : l'ordre des cases de la matrice ne porte
+pas de structure spatiale comparable à celle d'une image.
+
+## Un résultat sur les données : PortScan et les flux ambigus {#sec:portscan}
+
+Le nettoyage réduit PortScan de façon spectaculaire. Pour savoir si ce résultat tient à notre choix de
+dédoublonnage, nous comparons deux politiques sur les mêmes lignes valides (`scripts/28_dedup_policies.py`,
+tableau [[tab:dedup]]). Deux flux sont identiques s'ils ont les mêmes valeurs pour toutes les variables
+statistiques de CICFlowMeter (adresses, ports et horodatage exclus).
+
+- **Politique 1** (celle de nos expériences) : un groupe de flux ambigus est supprimé en entier, puis les doublons
+  de même étiquette sont réduits à leur première occurrence chronologique.
+- **Politique 2** (première occurrence) : pour chaque vecteur de variables, seul le premier flux dans le temps est
+  gardé, avec son étiquette, que le groupe soit ambigu ou non.
+
+::: table dedup key=tab:dedup size=8.5
+
+**Près de la moitié des flux PortScan sont identiques à des flux bénins.** Sur les
+{{json:results/dedup_policies.json|portscan.rows_total_valid|int}} flux PortScan valides,
+{{json:results/dedup_policies.json|portscan.rows_ambiguous|int}}
+({{json:results/dedup_policies.json|portscan.share_ambiguous|pct0}} %) ont exactement les mêmes variables qu'au
+moins un flux étiqueté BENIGN. Ils forment {{json:results/dedup_policies.json|portscan.groups_with_portscan|int}}
+groupes ambigus, qui contiennent aussi {{json:results/dedup_policies.json|portscan.benign_rows_in_these_groups|int}}
+flux bénins, et dans chacun de ces groupes le premier flux dans le temps est bénin. Un flux PortScan ambigu typique
+dure {{json:results/dedup_policies.json|portscan.median_ambiguous.Flow Duration|int}} µs et compte un paquet dans
+chaque sens (médianes) : c'est aussi le profil médian de l'ensemble des flux PortScan valides
+({{json:results/dedup_policies.json|portscan.median_all_valid.Flow Duration|int}} µs, un paquet, un paquet). Les
+{{json:results/dedup_policies.json|portscan.same_label_duplicates_removed|int}} autres flux supprimés sont des
+doublons de flux PortScan : au total, {{json:results/dedup_policies.json|portscan.share_removed_policy_1|pct1}} % des
+flux PortScan valides disparaissent, et il en reste
+{{json:results/dedup_policies.json|portscan.after_policy_1|int}}.
+
+**Le résultat ne dépend pas de la politique.** Comme le premier flux de chacun de ces groupes est bénin, la
+politique 2 écarte elle aussi tous les flux PortScan ambigus : PortScan garde
+{{json:results/dedup_policies.json|portscan.after_policy_2|int}} flux dans les deux cas. Sur l'ensemble des données,
+les deux politiques ne diffèrent que par les {{json:results/dedup_policies.json|ambiguous_groups|int}} groupes
+ambigus, dont la politique 2 garde un flux chacun ; pour les classes rares, l'écart est d'au plus
+{{json:results/dedup_policies.json|rare_classes_max_abs_difference|int}} flux (Bot), négligeable devant la taille
+des classes.
+
+**Interprétation (hypothèse).** Un flux d'un paquet dans chaque sens, de quelques dizaines de microsecondes,
+ressemble à une sonde qui reçoit un refus immédiat : une connexion bénigne refusée produit les mêmes statistiques, et
+les variables de CICFlowMeter ne peuvent pas les distinguer. Ce serait un cas particulier du problème relevé par
+Engelen et al. [2] : des tentatives d'attaque sans effet qui portent l'étiquette de l'attaque. Les compteurs de
+drapeaux TCP ne permettent pas de le vérifier : ils indiquent un drapeau PSH sur
+{{json:results/dedup_policies.json|portscan.share_flag_positive_all_valid.PSH Flag Count|pct0}} % des flux PortScan et
+un drapeau SYN sur {{json:results/dedup_policies.json|portscan.share_flag_positive_all_valid.SYN Flag Count|pct0}} %,
+ce qui n'est pas cohérent avec un balayage de ports et rend ces compteurs peu fiables. **Conséquence pratique :** un
+travail qui garde les flux PortScan bruts évalue en grande partie des copies (avec un risque de fuite entre
+entraînement et test) et des flux indiscernables du bénin : ses scores sur PortScan sont difficiles à interpréter.
+
 # Discussion {#sec:disc}
 
 ## Interprétation des résultats
@@ -630,7 +809,8 @@ les comparaisons C − SMOTE. Les intervalles bootstrap et la correction de Holm
 variante C améliore le F1 macro, et l'ablation attribue ce gain au tirage équilibré des classes. Avec un tirage
 empirique, le critique voit très peu d'exemples rares par lot ; le tirage équilibré lui en montre autant que de
 BENIGN, ce qui donne au générateur un signal bien plus riche sur ces classes. C'est la même intuition que le
-*training-by-sampling* de CTGAN [9].
+*training-by-sampling* de CTGAN [9]. L'ablation d'architecture le confirme : à ingrédients égaux, la version
+convolutive de C ne fait ni mieux ni moins bien (section [[sec:convres]]).
 
 **Plausibilité et utilité sont découplées.** B améliore les contraintes d'ordre sans améliorer l'utilité, et C est
 plus utile mais moins plausible que B. Les égalités comptables ne sont jamais apprises : elles relient des variables
@@ -655,6 +835,12 @@ peu entre des générateurs très différents. La sélection repose donc surtout
 critère de choix de λ incluait en outre un taux de violation saturé (toutes les lignes violent au moins une égalité) :
 une mesure graduée aurait été plus informative, mais nous ne l'avons pas substituée après coup.
 
+**Les données comptent autant que le modèle.** Le constat PortScan (section [[sec:portscan]]) montre qu'une partie
+des étiquettes de CIC-IDS2017 ne peut pas être apprise à partir des variables de flux : des flux strictement
+identiques portent des étiquettes différentes. Nous les écartons avant toute partition. Nos effectifs PortScan sont
+donc bien plus faibles que ceux d'un travail qui garde les fichiers bruts, et nos scores ne sont pas directement
+comparables aux siens.
+
 ## Analyse des échecs {#sec:echecs}
 
 **Bot.** Le rappel test de Bot est nul pour toutes les configurations. Les 422 flux Bot du test sont presque vides
@@ -676,7 +862,10 @@ compte que 50 exemples.
   classifieur, pas celui de l'entraînement du GAN.
 - **Instabilité numérique en N50** : seules les conclusions de signe stable sont retenues ; le contraste N200 ne
   porte que sur une graine.
-- **Variante convolutive 8×8 non réalisée** : la représentation matricielle n'a pas été évaluée comme architecture.
+- **Ablation d'architecture limitée** : Cconv n'est entraîné qu'à N = 50, avec une graine, une seule configuration
+  de canaux et sans étude de robustesse ; l'ordre des cases de la matrice n'a pas été optimisé.
+- **Politique de dédoublonnage** : les deux politiques ont été comparées sur les effectifs, mais les expériences
+  n'ont été menées qu'avec la politique 1 (l'écart sur les classes rares est d'au plus quelques flux).
 - **Fidélité marginale et par paires seulement**, au-delà du discriminateur.
 - **Généralisation** : un seul jeu de données, deux classifieurs d'évaluation et deux tailles de régime réduit.
 
@@ -701,6 +890,25 @@ elles sont apparues.
   pouvait différer au dernier bit d'une version à l'autre, ce qui changeait certains dédoublonnages. La lecture
   exacte (`round_trip`) rétablit des partitions identiques octet pour octet. C'est aussi ce qui nous a conduits à
   l'étude de robustesse.
+- **Mise en veille.** L'entraînement de Cconv a été suspendu par une mise en veille du portable, puis a repris de
+  lui-même depuis l'état en mémoire. Le temps actif exclut la pause ; la fin de l'entraînement, faite d'abord sur
+  batterie, a été plus lente.
+
+## Plan de travail suivi
+
+Le tableau [[tab:plan]] met en regard le plan de travail en sept jours proposé pour la fiche et ce qui a été
+réalisé. Les décisions de chaque jour sont consignées dans `JOURNAL.md`.
+
+Table: Plan de travail J1–J7 et réalisation {#tab:plan}
+| Jour | Prévu | Réalisé |
+|---|---|---|
+| J1 | Entraîner A (3 graines) ; vérifier les échantillons | A entraîné à N = 50 (GPU local) et N = 200 (Kaggle), une graine par générateur (section [[sec:limites]]) ; échantillons contrôlés par des histogrammes, des corrélations et des matrices 8×8 (results/figures/sanity/) |
+| J2 | Entraîner B (pénalité réglée sur validation) | B pour λ ∈ {0,1 ; 1 ; 10}, λ choisi sur la validation par une règle fixée à l'avance (section [[sec:ablation]]) |
+| J3 | Entraîner C ; contrôle de mémorisation | C et ses deux ablations ; DCR, doublons exacts et plus proches voisins (section [[sec:memo]]) |
+| J4 | Classification : réel seul, + SMOTE, + A, B, C | Grille d'utilité LightGBM et MLP, 3 graines, r ∈ {1, 4}, régime principal N50 et régime complémentaire N200 |
+| J5 | Plausibilité ; ablation convolutive | Violations par type de contrainte avant et après projection (tableau [[tab:plaus]]) ; variante Cconv (section [[sec:convres]]) |
+| J6 | Rédiger l'article, avec le constat PortScan | Article IEEE et ce rapport, qui présente le constat PortScan sous deux politiques (section [[sec:portscan]]) |
+| J7 | Relecture finale et vérification de chaque chiffre | Chiffres lus dans results/ à la génération des documents ; nombres saisis à la main contrôlés automatiquement |
 
 # Conclusion générale et perspectives {-}
 
@@ -709,14 +917,18 @@ Dans un régime de 50 exemples par classe rare, un WGAN-GP conditionnel n'est ut
 conditionnement par un tirage équilibré des classes (variante C). Il améliore alors la détection par rapport au réel
 seul, de façon robuste avec le MLP, sans mémoriser ses exemples. En revanche, son avantage sur SMOTE n'est pas établi :
 le signe de l'écart change sous une perturbation d'un ulp. La pénalité de plausibilité réduit les violations d'ordre
-mais n'apprend pas les égalités et n'apporte pas d'utilité, et la tête AC-GAN n'apporte rien. Aucun générateur ne
-produit des flux indiscernables du réel.
+mais n'apprend pas les égalités et n'apporte pas d'utilité, et la tête AC-GAN n'apporte rien. Une version
+convolutive de C, qui traite chaque flux comme une image 8×8, se comporte comme C : ici, l'architecture compte moins
+que l'équilibrage des classes. Aucun générateur ne produit des flux indiscernables du réel. Côté données, près de la
+moitié des flux PortScan de CIC-IDS2017 sont identiques à des flux bénins, quelle que soit la politique de
+dédoublonnage : c'est un point à vérifier avant de comparer des scores obtenus sur ce jeu de données.
 
 Pour un praticien, SMOTE reste la référence la plus simple. Un GAN ne se justifie que s'il apporte une propriété que
 SMOTE n'a pas, comme une plausibilité garantie ou une meilleure confidentialité. Trois pistes nous paraissent les plus
 prometteuses : (i) générer les variables dérivées par construction pour respecter les égalités par définition ;
 (ii) entraîner plusieurs graines par générateur et agréger les classifieurs pour réduire l'instabilité ;
-(iii) évaluer enfin la variante convolutive sur la matrice 8×8 prévue par la fiche.
+(iii) ranger les variables dans la matrice 8×8 de façon que les cases voisines soient liées, pour donner un sens au
+voisinage qu'exploite la convolution.
 
 Au-delà des chiffres, ce projet nous a appris à séparer strictement validation et test, à figer les décisions avant
 de voir les résultats, et à vérifier qu'une conclusion survit à une perturbation insignifiante avant de la défendre.
@@ -729,9 +941,9 @@ la soutenance ont été menées ensemble.
 Table: Répartition des tâches entre les membres du groupe {#tab:contrib}
 | Membre | Contributions principales |
 |---|---|
-| ZAHID Oussama | Conception, implémentation et entraînement des générateurs WGAN-GP (A, B, C) sur GPU local et sur Kaggle ; choix de λ et sélection des checkpoints sur la validation ; ablations de C ; génération des données synthétiques ; étude de robustesse numérique ; intégration du dépôt et du notebook complet |
-| ZITOUNI Ayoub | Audit et nettoyage de CIC-IDS2017 ; partition temporelle figée et régimes réduits N50 / N200 ; sélection et transformation des variables, encodage 8×8 ; catalogue de contraintes et post-traitement commun |
-| KELLAL Saad | Protocole d'évaluation : baselines (RF, LightGBM, MLP, SMOTE), grille d'utilité, bootstrap apparié et correction de Holm ; métriques de fidélité et de mémorisation (DCR, plus proches voisins) ; diagnostic Bot ; figures et tableaux |
+| ZAHID Oussama | Conception, implémentation et entraînement des générateurs WGAN-GP (A, B, C) sur GPU local et sur Kaggle ; choix de λ et sélection des checkpoints sur la validation ; ablations de C ; variante convolutive Cconv sur la matrice 8×8 ; génération des données synthétiques ; étude de robustesse numérique ; intégration du dépôt et du notebook complet |
+| ZITOUNI Ayoub | Audit et nettoyage de CIC-IDS2017 ; partition temporelle figée et régimes réduits N50 / N200 ; sélection et transformation des variables, encodage 8×8 ; catalogue de contraintes et post-traitement commun ; analyse des flux ambigus et des deux politiques de dédoublonnage (PortScan) |
+| KELLAL Saad | Protocole d'évaluation : baselines (RF, LightGBM, MLP, SMOTE), grille d'utilité, bootstrap apparié et correction de Holm ; métriques de fidélité et de mémorisation (DCR, plus proches voisins) ; plausibilité par type de contrainte ; diagnostic Bot ; figures et tableaux |
 
 # Déclarations {-}
 
@@ -760,6 +972,7 @@ Table: Répartition des tâches entre les membres du groupe {#tab:contrib}
 [10] N. Park, M. Mohammadi, K. Gorde, S. Jajodia, H. Park et Y. Kim, « Data Synthesis based on Generative Adversarial Networks », *Proceedings of the VLDB Endowment*, vol. 11, n° 10, 2018.
 [11] S. Holm, « A Simple Sequentially Rejective Multiple Test Procedure », *Scandinavian Journal of Statistics*, vol. 6, n° 2, p. 65-70, 1979.
 [12] B. Efron et R. J. Tibshirani, *An Introduction to the Bootstrap*, Chapman & Hall, 1993.
+[13] A. Radford, L. Metz et S. Chintala, « Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks », *Proc. International Conference on Learning Representations (ICLR)*, 2016.
 
 # Annexe A — Comparaisons appariées complètes {-}
 
@@ -776,7 +989,12 @@ sont les suivantes ; le détail figure dans `README.md`.
    `scripts/09_gan_summary.py` (sélection et choix de λ) et `scripts/10_generate_synthetic.py`.
 4. Évaluation : `scripts/06_utility.py --config configs/utility.yaml`, `11_fidelity.py`, `12_memorization.py`,
    `13_compare.py`, `20_robustness.py`, `22_nn_grid.py`.
-5. Figures et documents : `scripts/14_figures.py` (et `--lang en`), `23_environment.py`, `24_diagrams.py`, puis
+5. Ablation convolutive : `scripts/07_train_gan.py --config configs/gan/Cconv_N50.yaml`, `09_gan_summary.py`,
+   `10_generate_synthetic.py --run Cconv_N50`, puis `06_utility.py`, `13_compare.py`, `11_fidelity.py` et
+   `12_memorization.py` avec `--config configs/utility_conv.yaml` (sorties séparées : `results/utility/conv/`,
+   `results/fidelity_conv/`, `results/memorization_conv/`).
+6. Politiques de dédoublonnage : `scripts/28_dedup_policies.py`.
+7. Figures et documents : `scripts/14_figures.py` (et `--lang en`), `23_environment.py`, `24_diagrams.py`, puis
    `25_build_docs.py`, qui produit ce rapport et l'article IEEE en lisant tous les chiffres dans `results/`.
 
 Le notebook `notebooks/CyberVision_Gen_complet.ipynb` refait l'ensemble de A à Z dans un seul fichier.
