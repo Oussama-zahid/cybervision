@@ -18,13 +18,18 @@ import torch.nn.functional as F
 
 from src.constraints.penalty import PlausibilityPenalty
 from src.models.conditioning import RowSampler
+from src.models.wgan_gp_conv import ConvCritic, ConvGenerator
 from src.models.wgan_gp_mlp import Critic, Generator, gradient_penalty
 
 
 def build_models(cfg: dict[str, Any], n_features: int, n_classes: int) -> tuple[Generator, Critic]:
-    """Instancie G et D selon la configuration."""
+    """Instancie G et D selon la configuration (``model.arch`` : ``mlp`` par défaut, ou ``conv`` sur la 8×8)."""
     m = cfg["model"]
     aux = n_classes if cfg.get("aux", {}).get("weight", 0) > 0 else 0
+    if m.get("arch", "mlp") == "conv":
+        G = ConvGenerator(n_features, n_classes, m["z_dim"], m["emb_dim"], m["g_channels"])
+        D = ConvCritic(n_features, n_classes, m["emb_dim"], m["d_channels"], aux_classes=aux)
+        return G, D
     G = Generator(n_features, n_classes, m["z_dim"], m["emb_dim"], m["g_hidden"])
     D = Critic(n_features, n_classes, m["emb_dim"], m["d_hidden"], aux_classes=aux)
     return G, D

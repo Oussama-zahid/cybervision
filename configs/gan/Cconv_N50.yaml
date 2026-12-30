@@ -1,0 +1,17 @@
+base: base.yaml
+name: Cconv_N50
+variant: Cconv
+regime: reduced_N50
+# Ablation « MLP contre convolutif » : C_N50 à l'identique (lambda = 10, tirage équilibré, tête auxiliaire de
+# poids 1, même budget de 20 000 itérations, mêmes optimiseurs), seule l'architecture change. Les variables sont
+# rangées dans la matrice 8×8 (src/data/encode8x8.py) ; G et D sont convolutifs (src/models/wgan_gp_conv.py).
+model:
+  arch: conv
+  g_channels: [128, 64, 32]
+  d_channels: [32, 64, 128]
+plaus:
+  lambda: 10.0
+train:
+  sampler: balanced
+aux:
+  weight: 1.0
