@@ -1,7 +1,8 @@
 """Étape 16 — Temps de calcul consommés (GPU local, GPU Kaggle, CPU de la grille d'utilité).
 
 Sources : results/gan/summary.csv (temps actif d'entraînement), journaux des kernels Kaggle
-(kaggle/out/*/*.log : GPU_SECONDS, CODE_VERSION, jobs), results/utility/*/runs.csv (secondes par exécution).
+(kaggle/out/*/*.log : GPU_SECONDS, CODE_VERSION, jobs), results/utility/{baselines,main,conv}/runs.csv
+(secondes par exécution ; une exécution réutilisée d'une grille précédente n'est comptée qu'une fois).
 Un lot Kaggle est « utilisé » si son empreinte de code est celle des résultats retenus (USED_CODE).
 Usage : python scripts/16_compute_log.py   Sorties : results/compute.csv, results/compute.md
 """
@@ -47,9 +48,9 @@ def main() -> None:
     if not kag:  # journaux Kaggle non versionnés : ne pas écraser le registre existant
         sys.exit("kaggle/out/ absent : registre results/compute.* conservé tel quel")
     rows += kag
-    for name in ("baselines", "main"):
+    for name, gens in (("baselines", None), ("main", ["A", "B", "C"]), ("conv", ["Cconv"])):
         u = pd.read_csv(ROOT / "results" / "utility" / name / "runs.csv")
-        new = u if name == "baselines" else u[u.augmenter.isin(["A", "B", "C"])]
+        new = u if gens is None else u[u.augmenter.isin(gens)]  # exécutions réutilisées comptées une seule fois
         rows.append({"poste": "CPU local", "lot": f"grille d'utilité ({name})", "code": "", "jobs": f"{len(new)} exécutions",
                      "secondes": round(new["seconds"].sum()), "utilisé": "oui"})
     df = pd.DataFrame(rows)
