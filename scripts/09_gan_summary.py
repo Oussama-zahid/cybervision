@@ -13,8 +13,16 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.eval.data import load_meta  # noqa: E402
 from src.eval.figures import SERIES, plt, setup  # noqa: E402
+from src.models.train import build_models  # noqa: E402
 from src.utils import ROOT, load_config, write_json  # noqa: E402
+
+
+def n_params(cfg: dict, n_features: int, n_classes: int) -> tuple[int, int]:
+    """Nombre de paramètres entraînables de G et de D (tête auxiliaire comprise) pour une configuration."""
+    G, D = build_models(cfg, n_features, n_classes)
+    return tuple(sum(p.numel() for p in m.parameters() if p.requires_grad) for m in (G, D))
 
 
 def active_seconds(log: Path, max_gap: float = 120.0) -> float:
@@ -29,13 +37,16 @@ def active_seconds(log: Path, max_gap: float = 120.0) -> float:
 def collect() -> pd.DataFrame:
     """Une ligne par run terminé (selected.json + violations.json)."""
     rows = []
+    meta = load_meta()
     for d in sorted((ROOT / "results" / "gan").iterdir()):
         sel, vio = d / "selected.json", d / "violations.json"
         if not (d.is_dir() and sel.exists() and vio.exists()):
             continue
         s, v = json.loads(sel.read_text(encoding="utf-8")), json.loads(vio.read_text(encoding="utf-8"))
+        n_g, n_d = n_params(s["config"], meta["n_features"], len(meta["classes"]))
         rows.append({
             "run": s["name"], "variant": s["variant"], "regime": s["regime"],
+            "arch": s["config"]["model"].get("arch", "mlp"), "n_params_G": n_g, "n_params_D": n_d,
             "lambda_plaus": s["config"]["plaus"]["lambda"], "aux_weight": s["config"]["aux"]["weight"],
             "sampler": s["config"]["train"]["sampler"], "selected_iter": s["selected_iter"],
             "val_f1_macro": s["val_f1_macro"], "val_recall_rare": s["val_recall_rare"], "val_ks_rare": s["val_ks_rare"],
