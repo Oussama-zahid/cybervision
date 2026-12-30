@@ -62,13 +62,29 @@ sont les entrées des suivantes ; le test n'est lu qu'aux étapes 06, 11 (réfé
 | 25. Rapport et article IEEE | `python scripts/25_build_docs.py` (`--only rapport` ou `--only article`, `--no-pdf` sans Word) | `report/rapport.docx`, `rapport.pdf` (FR) ; `report/article_ieee.docx`, `article_ieee.pdf` (EN) |
 | 26. Rapport LaTeX (Overleaf) | `python scripts/26_build_latex.py` | `report/latex/` (`main.tex`, `figures/`), `report/rapport_latex.zip` |
 | 27. Présentation de soutenance | `python scripts/27_build_slides.py` (`--no-pdf` sans PowerPoint) | `report/soutenance.pptx`, `report/soutenance.pdf` |
-| 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (12 générateurs + `manifest.json`) |
+| 28. Politiques de dédoublonnage (flux ambigus, PortScan) | `python scripts/28_dedup_policies.py` (effectifs seulement ; les expériences restent sur la politique 1) | `results/dedup_policies.csv`, `.json`, `.md` |
+| 21. Poids publiés | `python scripts/21_release_models.py` | `models_release/` (13 générateurs + `manifest.json`) |
 | Tests | `python -m pytest` | — |
 
 Runs de l'étape 7 : N50 (local) `A_N50`, `B_N50_l0.1`, `B_N50_l1`, `B_N50_l10`, puis (après l'étape 9) `C_N50`,
 `C_N50_noaux`, `C_N50_nobal` ; N200 (Kaggle) `A_N200`, `B_N200_l0.1`, `B_N200_l1`, `B_N200_l10`, puis `C_N200`.
 `configs/gan/C_*.yaml` fixent le λ retenu à l'étape 9 (10 en N50, 0,1 en N200). Durées indicatives :
 `results/compute.md` (≈ 20 à 60 min par run en local sur RTX A2000, ≈ 10 à 17 min sur T4).
+
+**Ablation convolutive (Cconv, matrice 8×8).** `configs/gan/Cconv_N50.yaml` reprend `C_N50` avec un générateur et
+un critique convolutifs (`src/models/wgan_gp_conv.py`). Après l'étape 7 pour ce run et l'étape 9 :
+
+```bash
+python scripts/10_generate_synthetic.py --run Cconv_N50
+python scripts/06_utility.py --config configs/utility_conv.yaml --out results/utility/conv
+python scripts/13_compare.py --config configs/utility_conv.yaml --runs results/utility/conv
+python scripts/11_fidelity.py --config configs/utility_conv.yaml --out results/fidelity_conv
+python scripts/12_memorization.py --config configs/utility_conv.yaml --out results/memorization_conv
+```
+
+Les exécutions déjà faites (réel seul, SMOTE, C) sont réutilisées depuis `results/utility/main/` ; les comparaisons
+Cconv − C, Cconv − réel seul et Cconv − SMOTE forment une famille de Holm séparée, si bien que les 48 tests
+principaux ne changent pas.
 
 Diagnostic descriptif optionnel : `python scripts/diag_bot_shift.py` → `results/diagnostics/bot_shift.md`.
 
